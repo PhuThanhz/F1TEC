@@ -1,0 +1,774 @@
+import React, { useState, useEffect } from "react";
+import { Bar } from "react-chartjs-2";
+import { ChartBarIcon } from "@heroicons/react/24/outline";
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend
+} from "chart.js";
+import {
+  PlusIcon,
+  ArrowLeftIcon,
+  MagnifyingGlassIcon,
+  BuildingOfficeIcon,
+  CurrencyDollarIcon,
+  ClipboardDocumentCheckIcon,
+  ArrowDownTrayIcon,
+  EyeIcon,
+  PrinterIcon,
+  CheckIcon,
+  DocumentIcon,
+  UserIcon,
+  TruckIcon,
+  XMarkIcon
+} from "@heroicons/react/24/outline";
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend
+);
+
+// Sub-component for Create Transfer Form
+const CreateTransferForm = ({
+  onSubmit,
+  onCancel,
+  formData,
+  setFormData,
+  newProduct,
+  setNewProduct,
+  addProduct,
+  removeProduct,
+  calculateTotal
+}) => {
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 overflow-hidden">
+      <form onSubmit={onSubmit} className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Mã phiếu
+            </label>
+            <input
+              type="text"
+              value={formData.code}
+              onChange={(e) =>
+                setFormData({ ...formData, code: e.target.value })
+              }
+              placeholder="Tự động hoặc nhập thủ công"
+              className="w-full border border-gray-300 rounded-lg p-3 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Kho nguồn
+            </label>
+            <select
+              value={formData.fromWarehouse}
+              onChange={(e) =>
+                setFormData({ ...formData, fromWarehouse: e.target.value })
+              }
+              className="w-full border border-gray-300 rounded-lg p-3 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+              required
+            >
+              <option value="">Chọn kho nguồn</option>
+              {["Kho Hà Nội", "Kho TP.HCM", "Kho Đà Nẵng"].map((w) => (
+                <option key={w} value={w}>
+                  {w}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Kho đích
+            </label>
+            <select
+              value={formData.toWarehouse}
+              onChange={(e) =>
+                setFormData({ ...formData, toWarehouse: e.target.value })
+              }
+              className="w-full border border-gray-300 rounded-lg p-3 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+              required
+            >
+              <option value="">Chọn kho đích</option>
+              {["Kho Hà Nội", "Kho TP.HCM", "Kho Đà Nẵng"].map((w) => (
+                <option key={w} value={w}>
+                  {w}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Ngày chuyển
+            </label>
+            <input
+              type="date"
+              value={formData.date}
+              onChange={(e) =>
+                setFormData({ ...formData, date: e.target.value })
+              }
+              className="w-full border border-gray-300 rounded-lg p-3 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Trạng thái
+            </label>
+            <select
+              value={formData.status}
+              onChange={(e) =>
+                setFormData({ ...formData, status: e.target.value })
+              }
+              className="w-full border border-gray-300 rounded-lg p-3 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+            >
+              <option value="Nháp">Nháp</option>
+              <option value="Chờ duyệt">Chờ duyệt</option>
+              <option value="Hoàn tất">Hoàn tất</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Ghi chú
+          </label>
+          <textarea
+            value={formData.notes}
+            onChange={(e) =>
+              setFormData({ ...formData, notes: e.target.value })
+            }
+            className="w-full border border-gray-300 rounded-lg p-3 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+            rows={3}
+            placeholder="Ghi chú thêm về lô chuyển..."
+          />
+        </div>
+        <div>
+          <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+            <DocumentIcon className="w-5 h-5 text-gray-500" />
+            Danh sách sản phẩm
+          </h3>
+          <div className="space-y-4">
+            {/* Add new product form */}
+            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+              <h4 className="text-sm font-medium text-gray-700 mb-3">
+                Thêm sản phẩm mới
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 sm:gap-4 items-end">
+                <div className="sm:col-span-1">
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    SKU
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Mã SKU"
+                    value={newProduct.sku}
+                    onChange={(e) =>
+                      setNewProduct({ ...newProduct, sku: e.target.value })
+                    }
+                    className="w-full border border-gray-300 rounded p-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Tên sản phẩm
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Tên hàng hóa"
+                    value={newProduct.name}
+                    onChange={(e) =>
+                      setNewProduct({ ...newProduct, name: e.target.value })
+                    }
+                    className="w-full border border-gray-300 rounded p-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  />
+                </div>
+                <div className="sm:col-span-1 flex flex-col sm:flex-row gap-2 items-end flex-wrap">
+                  <input
+                    type="number"
+                    placeholder="Số lượng"
+                    value={newProduct.quantity}
+                    onChange={(e) =>
+                      setNewProduct({ ...newProduct, quantity: e.target.value })
+                    }
+                    className="w-full sm:w-auto border border-gray-300 rounded p-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors flex-1 sm:flex-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={addProduct}
+                    className="bg-blue-600 text-white px-3 py-2 rounded hover:bg-blue-700 transition-colors whitespace-nowrap w-full sm:w-auto mt-2 sm:mt-0"
+                  >
+                    Thêm
+                  </button>
+                </div>
+              </div>
+            </div>
+            {/* Products table */}
+            {formData.products.length > 0 && (
+              <div className="overflow-x-auto border border-gray-200 rounded-lg">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        SKU
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Tên
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        SL
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Hành động
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {formData.products.map((p, index) => (
+                      <tr key={index}>
+                        <td className="px-4 py-3 text-sm text-gray-900">
+                          {p.sku}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-gray-900">
+                          {p.name}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-gray-900 font-medium">
+                          {p.quantity}
+                        </td>
+                        <td className="px-4 py-3 text-sm">
+                          <button
+                            onClick={() => removeProduct(index)}
+                            className="text-red-600 hover:text-red-900 flex items-center gap-1"
+                          >
+                            <XMarkIcon className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+          <div className="mt-6 text-right">
+            <p className="text-xl font-bold text-gray-900">
+              Tổng số lượng:{" "}
+              {formData.products.reduce(
+                (sum, p) => sum + parseInt(p.quantity || 0),
+                0
+              )}
+            </p>
+          </div>
+        </div>
+        <div className="flex justify-end gap-3 pt-6 border-t border-gray-200">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+          >
+            Hủy
+          </button>
+          <button
+            type="submit"
+            className="px-6 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+          >
+            Lưu phiếu
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+const TransferPage = () => {
+  const currentDate = "2025-10-03";
+  const [viewMode, setViewMode] = useState("list"); // "list" or "create"
+  const [transfers, setTransfers] = useState([
+    {
+      id: 1,
+      code: "TRF001",
+      fromWarehouse: "Kho Hà Nội",
+      toWarehouse: "Kho TP.HCM",
+      date: currentDate,
+      creator: "Nguyễn Văn A",
+      status: "Hoàn tất",
+      totalQuantity: 150,
+      notes: "Chuyển hàng mùa vụ"
+    },
+    {
+      id: 2,
+      code: "TRF002",
+      fromWarehouse: "Kho TP.HCM",
+      toWarehouse: "Kho Đà Nẵng",
+      date: "2025-10-02",
+      creator: "Trần Thị B",
+      status: "Chờ duyệt",
+      totalQuantity: 80,
+      notes: "Chuyển khẩn cấp"
+    },
+    {
+      id: 3,
+      code: "TRF003",
+      fromWarehouse: "Kho Đà Nẵng",
+      toWarehouse: "Kho Hà Nội",
+      date: "2025-10-01",
+      creator: "Lê Văn C",
+      status: "Nháp",
+      totalQuantity: 120,
+      notes: ""
+    }
+  ]);
+
+  const [filteredTransfers, setFilteredTransfers] = useState(transfers);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedFromWarehouse, setSelectedFromWarehouse] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState("");
+
+  const warehouses = ["Kho Hà Nội", "Kho TP.HCM", "Kho Đà Nẵng"];
+  const statuses = ["Nháp", "Chờ duyệt", "Hoàn tất"];
+
+  // For create form
+  const [formData, setFormData] = useState({
+    code: "",
+    fromWarehouse: "",
+    toWarehouse: "",
+    date: currentDate,
+    notes: "",
+    products: [],
+    status: "Nháp"
+  });
+  const [newProduct, setNewProduct] = useState({
+    sku: "",
+    name: "",
+    quantity: ""
+  });
+
+  const handleFilterChange = () => {
+    const filtered = transfers.filter((t) => {
+      const matchesSearch =
+        t.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        t.creator.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        t.notes.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesFromWarehouse =
+        !selectedFromWarehouse || t.fromWarehouse === selectedFromWarehouse;
+      const matchesStatus = !selectedStatus || t.status === selectedStatus;
+      return matchesSearch && matchesFromWarehouse && matchesStatus;
+    });
+    setFilteredTransfers(filtered);
+  };
+
+  useEffect(() => {
+    handleFilterChange();
+  }, [searchTerm, selectedFromWarehouse, selectedStatus, transfers]);
+
+  const totalTransfers = transfers.length;
+  const totalQuantity = transfers.reduce((sum, t) => sum + t.totalQuantity, 0);
+  const pendingTransfers = transfers.filter(
+    (t) => t.status === "Chờ duyệt"
+  ).length;
+
+  // Aggregate chart data by fromWarehouse
+  const warehouseTotals = warehouses.reduce((acc, w) => {
+    const sum = transfers
+      .filter((t) => t.fromWarehouse === w)
+      .reduce((s, t) => s + t.totalQuantity, 0);
+    acc[w] = sum;
+    return acc;
+  }, {});
+  const chartData = {
+    labels: warehouses,
+    datasets: [
+      {
+        label: "Số lượng chuyển (từ kho)",
+        data: warehouses.map((w) => warehouseTotals[w]),
+        backgroundColor: [
+          "rgba(59, 130, 246, 0.6)",
+          "rgba(34, 197, 94, 0.6)",
+          "rgba(251, 191, 36, 0.6)"
+        ],
+        borderColor: [
+          "rgba(59, 130, 246, 1)",
+          "rgba(34, 197, 94, 1)",
+          "rgba(251, 191, 36, 1)"
+        ],
+        borderWidth: 1
+      }
+    ]
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case "Nháp":
+        return "bg-gray-50 text-gray-700 border border-gray-200";
+      case "Chờ duyệt":
+        return "bg-yellow-50 text-yellow-700 border border-yellow-200";
+      case "Hoàn tất":
+        return "bg-green-50 text-green-700 border border-green-200";
+      default:
+        return "bg-gray-50 text-gray-700 border border-gray-200";
+    }
+  };
+
+  const addProduct = () => {
+    if (newProduct.sku && newProduct.name && newProduct.quantity) {
+      const product = {
+        ...newProduct,
+        quantity: parseInt(newProduct.quantity)
+      };
+      setFormData({ ...formData, products: [...formData.products, product] });
+      setNewProduct({ sku: "", name: "", quantity: "" });
+    }
+  };
+
+  const removeProduct = (index) => {
+    const updatedProducts = formData.products.filter((_, i) => i !== index);
+    setFormData({ ...formData, products: updatedProducts });
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const newTransfer = {
+      ...formData,
+      id: Date.now(),
+      code: formData.code || `TRF${Date.now().toString().slice(-6)}`,
+      creator: "User Current",
+      totalQuantity: formData.products.reduce(
+        (sum, p) => sum + parseInt(p.quantity || 0),
+        0
+      ),
+      date: formData.date
+    };
+    setTransfers([...transfers, newTransfer]);
+    setViewMode("list");
+  };
+
+  const handleApprove = (id) => {
+    setTransfers(
+      transfers.map((t) => (t.id === id ? { ...t, status: "Hoàn tất" } : t))
+    );
+  };
+
+  const handlePrint = (id) => {
+    const transfer = transfers.find((t) => t.id === id);
+    alert(`In phiếu ${transfer.code} (Mock)`);
+  };
+
+  const handleExport = () => {
+    alert("Xuất Excel/PDF (Mock)");
+  };
+
+  if (viewMode === "create") {
+    return (
+      <div className="p-6 bg-gray-50 min-h-screen">
+        <div className="max-w-4xl mx-auto space-y-6">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => setViewMode("list")}
+              className="p-2 text-gray-600 hover:text-gray-900 rounded-lg hover:bg-gray-100 transition-colors"
+            >
+              <ArrowLeftIcon className="w-5 h-5" />
+            </button>
+            <h1 className="text-2xl font-semibold text-gray-900">
+              Tạo phiếu chuyển kho mới
+            </h1>
+          </div>
+          <CreateTransferForm
+            onSubmit={handleSubmit}
+            onCancel={() => setViewMode("list")}
+            formData={formData}
+            setFormData={setFormData}
+            newProduct={newProduct}
+            setNewProduct={setNewProduct}
+            addProduct={addProduct}
+            removeProduct={removeProduct}
+            calculateTotal={() =>
+              formData.products.reduce(
+                (sum, p) => sum + parseInt(p.quantity || 0),
+                0
+              )
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // List view
+  return (
+    <div className="p-6 bg-gray-50 min-h-screen">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-semibold text-gray-900">
+            Quản lý chuyển kho
+          </h1>
+          <div className="flex gap-3">
+            <button
+              onClick={handleExport}
+              className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 hover:border-gray-400 transition-colors shadow-sm"
+            >
+              <ArrowDownTrayIcon className="w-4 h-4 text-green-600" />
+              Xuất báo cáo
+            </button>
+            <button
+              onClick={() => setViewMode("create")}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+            >
+              <PlusIcon className="w-4 h-4 text-white" />
+              Tạo phiếu mới
+            </button>
+          </div>
+        </div>
+
+        {/* KPI Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+            <div className="flex items-center justify-center">
+              <DocumentIcon className="w-8 h-8 text-blue-500 mr-3" />
+              <div>
+                <p className="text-sm font-medium text-gray-500">
+                  Tổng số phiếu
+                </p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {totalTransfers}
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+            <div className="flex items-center justify-center">
+              <ClipboardDocumentCheckIcon className="w-8 h-8 text-indigo-500 mr-3" />
+              <div>
+                <p className="text-sm font-medium text-gray-500">Chờ duyệt</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {pendingTransfers}
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+            <div className="flex items-center justify-center">
+              <CurrencyDollarIcon className="w-8 h-8 text-green-500 mr-3" />
+              <div>
+                <p className="text-sm font-medium text-gray-500">
+                  Tổng số lượng
+                </p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {totalQuantity}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Filters & Search */}
+        <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
+          <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
+            <div className="flex-1 flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg focus-within:ring-1 focus-within:ring-blue-500">
+              <MagnifyingGlassIcon className="w-4 h-4 text-blue-500" />
+              <input
+                type="text"
+                placeholder="Tìm theo mã, người lập, ghi chú..."
+                className="flex-1 px-2 py-1 border-0 focus:outline-none"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <select
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+              value={selectedFromWarehouse}
+              onChange={(e) => setSelectedFromWarehouse(e.target.value)}
+            >
+              <option value="">Tất cả kho nguồn</option>
+              {warehouses.map((w) => (
+                <option key={w} value={w}>
+                  {w}
+                </option>
+              ))}
+            </select>
+            <select
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+              value={selectedStatus}
+              onChange={(e) => setSelectedStatus(e.target.value)}
+            >
+              <option value="">Tất cả trạng thái</option>
+              {statuses.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Bảng danh sách */}
+          <div className="lg:col-span-2">
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+              <div className="p-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Danh sách phiếu chuyển
+                </h3>
+                <button
+                  onClick={handleExport}
+                  className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 text-gray-700 rounded text-sm hover:bg-gray-200 transition-colors"
+                >
+                  <ArrowDownTrayIcon className="w-4 h-4" />
+                  Xuất
+                </button>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Mã phiếu
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Ngày chuyển
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Từ kho
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Đến kho
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Người lập
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Trạng thái
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Số lượng
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Hành động
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {filteredTransfers.map((t) => (
+                      <tr
+                        key={t.id}
+                        className="hover:bg-gray-50 transition-colors"
+                      >
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                          {t.code}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {t.date}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          <div className="flex items-center gap-2">
+                            <BuildingOfficeIcon className="w-4 h-4 text-blue-500" />
+                            {t.fromWarehouse}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          <div className="flex items-center gap-2">
+                            <TruckIcon className="w-4 h-4 text-indigo-500" />
+                            {t.toWarehouse}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          <div className="flex items-center gap-2">
+                            <UserIcon className="w-4 h-4 text-green-500" />
+                            {t.creator}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span
+                            className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(
+                              t.status
+                            )}`}
+                          >
+                            {t.status}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">
+                          {t.totalQuantity}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                          {t.status === "Chờ duyệt" && (
+                            <button
+                              onClick={() => handleApprove(t.id)}
+                              className="flex items-center gap-1 text-green-600 hover:text-green-900 px-2 py-1 rounded hover:bg-green-50 transition-colors"
+                            >
+                              <CheckIcon className="w-3 h-3" />
+                              Duyệt
+                            </button>
+                          )}
+                          <button
+                            onClick={() => handlePrint(t.id)}
+                            className="flex items-center gap-1 text-blue-600 hover:text-blue-900 px-2 py-1 rounded hover:bg-blue-50 transition-colors"
+                          >
+                            <PrinterIcon className="w-3 h-3" />
+                            In
+                          </button>
+                          <button
+                            onClick={() =>
+                              alert(`Chi tiết phiếu ${t.code} (Mock)`)
+                            }
+                            className="flex items-center gap-1 text-indigo-600 hover:text-indigo-900 px-2 py-1 rounded hover:bg-indigo-50 transition-colors"
+                          >
+                            <EyeIcon className="w-3 h-3" />
+                            Chi tiết
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {filteredTransfers.length === 0 && (
+                <div className="text-center py-12 text-gray-500">
+                  Không có phiếu chuyển phù hợp với bộ lọc
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Biểu đồ báo cáo */}
+          <div>
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 h-96">
+              <h3 className="text-lg font-semibold mb-4 text-gray-900 flex items-center gap-2">
+                <ChartBarIcon className="w-5 h-5 text-gray-500" />
+                Báo cáo theo kho nguồn
+              </h3>
+              <Bar
+                data={chartData}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: {
+                    legend: { position: "top" },
+                    title: { display: false }
+                  },
+                  scales: {
+                    y: {
+                      beginAtZero: true,
+                      grid: { color: "rgba(0,0,0,0.05)" },
+                      ticks: { color: "gray" }
+                    },
+                    x: { grid: { display: false } }
+                  }
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default TransferPage;
