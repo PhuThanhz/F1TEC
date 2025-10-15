@@ -1,3 +1,4 @@
+// src/config/menuItems.js
 import {
   HomeIcon,
   ShoppingCartIcon,
@@ -12,15 +13,13 @@ import {
   ArrowsRightLeftIcon,
   ChartBarIcon,
   DocumentTextIcon,
-  CogIcon,
-  // Icons for Users submenus (optional, for nested display)
-  UserGroupIcon,
-  StarIcon,
-  ChatBubbleLeftIcon,
   ShoppingBagIcon
 } from "@heroicons/react/24/outline";
 
-const menuItems = [
+/* ======================================================
+   🧭 ADMIN DASHBOARD MENU (giữ nguyên full chi tiết, thêm module Quản lý Thương hiệu)
+   ====================================================== */
+export const adminMenu = [
   {
     name: "Trang tổng quan",
     icon: HomeIcon,
@@ -39,7 +38,6 @@ const menuItems = [
     submenus: [
       { name: "Tất cả đơn hàng", path: "/orders/all" },
       { name: "Điều phối giao hàng", path: "/orders/dispatch" },
-      { name: "Quản lý đơn hàng luân chuyển", path: "/orders/transfer" },
       { name: "Xuất báo cáo", path: "/orders/report" }
     ],
     badge: { text: "12", color: "bg-orange-600" }
@@ -60,11 +58,14 @@ const menuItems = [
     icon: ArchiveBoxIcon,
     path: "/warehouse/list",
     submenus: [
-      { name: "Danh sách kho hàng", path: "/warehouse/list" },
-      { name: "Quản lý nhập kho", path: "/warehouse/import" },
-      { name: "Quản lý xuất kho", path: "/warehouse/export" },
-      { name: "Kiểm kê tồn kho", path: "/warehouse/inventory-check" },
-      { name: "Điều chuyển kho", path: "/warehouse/transfer" }
+      { name: "Chi tiết tồn kho", path: "/warehouse/list" },
+      { name: "Đặt hàng", path: "/warehouse/purchase-orders" },
+      { name: "Nhập hàng", path: "/warehouse/import" },
+      { name: "Trả hàng nhập", path: "/warehouse/return-import" },
+      { name: "Nhà cung cấp", path: "/warehouse/suppliers" },
+      { name: "Kiểm kho", path: "/warehouse/inventory-check" },
+      { name: "Điều chuyển", path: "/warehouse/transfer" },
+      { name: "Lịch sử", path: "/warehouse/history" }
     ]
   },
   {
@@ -74,9 +75,22 @@ const menuItems = [
     submenus: [
       { name: "Tất cả sản phẩm", path: "/products/all" },
       { name: "Nhóm sản phẩm", path: "/products/groups" },
-      { name: "Giá & tồn kho", path: "/products/price-stock" },
-      { name: "Quản lý combo", path: "/products/combo" }
+      { name: "Loại sản phẩm", path: "/products/categories" }
+      //     { name: "Giá & tồn kho", path: "/products/price-stock" },
+      //     { name: "Quản lý combo", path: "/products/combo" }
     ]
+  },
+  {
+    name: "Quản lý Thương hiệu", // ← Module mới được thêm
+    icon: BuildingStorefrontIcon,
+    path: "/brands/list",
+    submenus: [
+      { name: "Danh sách thương hiệu", path: "/brands/list" },
+      { name: "Thêm thương hiệu mới", path: "/brands/add" },
+      { name: "Báo cáo thương hiệu", path: "/brands/reports" },
+      { name: "Kết nối nhà cung cấp", path: "/brands/suppliers" }
+    ],
+    badge: { text: "15", color: "bg-indigo-600" }
   },
   {
     name: "Quản lý Nội dung & Khuyến mãi",
@@ -91,21 +105,21 @@ const menuItems = [
   },
   {
     name: "Báo cáo",
-    icon: BuildingStorefrontIcon,
-    path: "/brands/info",
+    icon: ChartBarIcon, // ← Đổi icon cho phù hợp hơn với báo cáo
+    path: "/reports/overview",
     submenus: [
-      { name: "Thông tin thương hiệu", path: "/brands/info" },
-      { name: "Danh mục sản phẩm", path: "/brands/categories" },
-      { name: "Tin tức & sự kiện", path: "/brands/events" },
-      { name: "Banner & sản phẩm nổi bật", path: "/brands/highlights" }
+      { name: "Báo cáo tổng quan", path: "/reports/overview" },
+      { name: "Báo cáo doanh thu", path: "/reports/revenue" },
+      { name: "Báo cáo đơn hàng", path: "/reports/orders" },
+      { name: "Báo cáo khách hàng", path: "/reports/customers" }
     ]
   },
-  // Updated Users section with aligned paths (staff, customers, distributors, suppliers)
   {
     name: "Quản lý Người dùng",
     icon: UsersIcon,
-    path: "/users", // Landing page
+    path: "/users",
     submenus: [
+      { name: "Tổng quan", path: "/users/overview" },
       { name: "Nhân viên", path: "/users/staff" },
       {
         name: "Khách hàng",
@@ -130,32 +144,6 @@ const menuItems = [
           { name: "Đánh giá từ khách", path: "/users/customers/reviews" },
           { name: "Lịch sử mua hàng", path: "/users/customers/history" },
           { name: "Phân tích hành vi", path: "/users/customers/analytics" }
-        ]
-      },
-      {
-        name: "Nhà phân phối",
-        path: "/users/distributors",
-        submenus: [
-          { name: "Thêm/sửa/xóa", path: "/users/distributors/manage" },
-          { name: "Danh sách NPP", path: "/users/distributors/list" },
-          { name: "Chi tiết NPP", path: "/users/distributors/detail" },
-          { name: "Phân bổ đơn hàng", path: "/users/distributors/orders" },
-          { name: "Kết nối vận chuyển", path: "/users/distributors/shipping" }
-        ]
-      },
-      {
-        name: "Nhãn hàng",
-        path: "/users/suppliers",
-        submenus: [
-          { name: "Thêm/sửa/xóa", path: "/users/suppliers/manage" },
-          { name: "Danh sách nhãn hàng", path: "/users/suppliers/list" },
-          { name: "Chi tiết nhãn hàng", path: "/users/suppliers/detail" },
-          {
-            name: "Theo dõi kho nhãn hàng",
-            path: "/users/suppliers/inventory"
-          },
-          { name: "Kết nối giao hàng", path: "/users/suppliers/shipping" },
-          { name: "Theo dõi sản phẩm", path: "/users/suppliers/products" }
         ]
       }
     ],
@@ -196,4 +184,54 @@ const menuItems = [
   }
 ];
 
-export default menuItems;
+/* ======================================================
+   🏷️ SUPPLIER MENU
+   ====================================================== */
+export const supplierMenu = [
+  { name: "Trang tổng quan", icon: HomeIcon, path: "/dashboard-supplier" },
+  { name: "Sản phẩm", icon: TagIcon, path: "/dashboard-supplier/products" },
+  {
+    name: "Đơn hàng",
+    icon: ShoppingBagIcon,
+    path: "/dashboard-supplier/orders"
+  },
+  {
+    name: "Kho hàng",
+    icon: ArchiveBoxIcon,
+    path: "/dashboard-supplier/inventory"
+  }
+];
+
+/* ======================================================
+   👷 STAFF MENU
+   ====================================================== */
+export const staffMenu = [
+  { name: "Trang tổng quan", icon: HomeIcon, path: "/dashboard-staff" },
+  {
+    name: "Công việc được giao",
+    icon: DocumentTextIcon,
+    path: "/dashboard-staff/tasks"
+  },
+  {
+    name: "Báo cáo cá nhân",
+    icon: ChartBarIcon,
+    path: "/dashboard-staff/reports"
+  }
+];
+
+/* ======================================================
+   🧩 GỘP MENU THEO ROLE
+   ====================================================== */
+export const MENU_BY_ROLE = {
+  admin: adminMenu,
+  supplier: supplierMenu,
+  staff: staffMenu
+};
+
+// ✅ Export mặc định để Sidebar cũ vẫn chạy được
+export default adminMenu;
+
+// đặt hàng
+// trả hàng nhập
+// nhà cung cấp
+// lịch sử

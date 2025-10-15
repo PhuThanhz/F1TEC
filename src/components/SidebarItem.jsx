@@ -1,6 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 
+/**
+ * SidebarItem component - Japanese Style
+ * - Hỗ trợ menu nhiều cấp (multi-level)
+ * - Highlight item đang active
+ * - Tự động mở/đóng submenu
+ */
 const SidebarItem = ({
   item,
   isCollapsed,
@@ -14,7 +20,7 @@ const SidebarItem = ({
   const hasSubmenus = item.submenus?.length > 0;
   const isMenuOpen = openMenus[item.name];
 
-  // ✅ Active logic hỗ trợ multi-level (giữ nguyên nhưng tinh chỉnh match logic)
+  // ✅ Active logic: xác định menu đang active (kể cả submenu nhiều cấp)
   const isItemActive = (() => {
     if (!item.path) return false;
 
@@ -22,7 +28,6 @@ const SidebarItem = ({
     const itemPath = item.path.toLowerCase();
 
     if (hasSubmenus) {
-      // Parent active nếu currentPath startsWith parent path HOẶC any sub (recursive)
       return (
         currentPath.startsWith(itemPath) ||
         item.submenus.some((sub) => {
@@ -38,27 +43,27 @@ const SidebarItem = ({
       );
     }
 
-    // Leaf item: exact hoặc startsWith cho consistency
     return currentPath.startsWith(itemPath);
   })();
 
+  // 🧩 Style helpers — căn chỉnh font và khoảng cách theo level
   const getTextStyle = () => {
-    if (level === 1) return "text-sm font-medium"; // Tăng font-weight cho top-level
+    if (level === 1) return "text-sm font-medium";
     if (level === 2) return "text-sm font-normal";
     return "text-xs font-normal";
   };
 
   const getIndentClass = () => {
     if (level === 1) return "";
-    if (level === 2) return "ml-6"; // Giản hóa indent, chỉ ml cho level 2+
-    return `ml-${Math.min(level * 3, 12)}`; // Cap indent max để tránh overflow deep levels
+    if (level === 2) return "ml-6";
+    return `ml-${Math.min(level * 4, 12)}`;
   };
 
   const getItemPadding = () => {
-    if (isCollapsed && level === 1) return "p-3"; // Collapsed: square padding
-    if (level === 1) return "px-4 py-3"; // Tăng padding cho top-level
-    if (level === 2) return "px-8 py-2.5"; // Indent + padding cho level 2
-    return "px-8 py-2"; // Consistent cho deeper
+    if (isCollapsed && level === 1) return "p-3";
+    if (level === 1) return "px-4 py-3";
+    if (level === 2) return "px-8 py-2.5";
+    return "px-8 py-2";
   };
 
   const baseClasses = `
@@ -69,25 +74,26 @@ const SidebarItem = ({
     cursor-pointer
   `;
 
-  // Cải thiện active/hover: subtle gradient, better contrast
   const activeClasses = isItemActive
-    ? "bg-gradient-to-r from-blue-50 via-blue-50 to-indigo-50 text-blue-800 shadow-sm border-l-4 border-blue-500/80"
-    : "text-gray-600 hover:bg-gray-50/50 hover:text-blue-700 hover:shadow-sm";
+    ? "bg-gradient-to-r from-blue-50 via-cyan-50/50 to-blue-50/30 text-blue-700 shadow-sm border-l-4 border-blue-500"
+    : "text-gray-600 hover:bg-blue-50/30 hover:text-blue-700 hover:shadow-sm";
 
-  // Render menu có submenu (hỗ trợ recursive)
+  // =============================
+  // Render menu có submenu
+  // =============================
   if (hasSubmenus) {
     return (
       <div className={`${getIndentClass()} group relative`}>
         <button
           onClick={() => toggleSubmenu(item.name, level === 1)}
-          className={`${baseClasses} ${activeClasses} relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-100`}
+          className={`${baseClasses} ${activeClasses} relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white`}
           aria-expanded={isMenuOpen}
           aria-haspopup="true"
         >
-          {/* Subtle hover overlay - điều chỉnh opacity thấp hơn để tránh che */}
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent group-hover:opacity-100 opacity-0 transition-opacity duration-200 rounded-xl pointer-events-none" />
+          {/* Hover overlay tinh tế */}
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-50/30 to-transparent group-hover:opacity-100 opacity-0 transition-opacity duration-200 rounded-xl pointer-events-none" />
 
-          {/* Icon chỉ cho level 1, và luôn show nếu collapsed */}
+          {/* Icon (level 1) */}
           {item.icon && level === 1 && (
             <div className="relative z-10 flex-shrink-0">
               <item.icon
@@ -102,6 +108,7 @@ const SidebarItem = ({
             </div>
           )}
 
+          {/* Label và mũi tên (nếu không collapsed) */}
           {!isCollapsed && (
             <>
               <span className="relative z-10 flex-1 text-left truncate transition-colors duration-200 min-w-0">
@@ -119,13 +126,13 @@ const SidebarItem = ({
             </>
           )}
 
-          {/* Active indicator: thin left border - di chuyển ra ngoài để tránh overlap */}
+          {/* Vạch highlight khi active */}
           {isItemActive && (
-            <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-gradient-to-b from-blue-500 to-indigo-600 rounded-r-full" />
+            <div className="absolute -left-1 top-0 bottom-0 w-1 bg-gradient-to-b from-blue-500 via-cyan-500 to-blue-600 rounded-r-full shadow-sm" />
           )}
         </button>
 
-        {/* Submenu với smooth slide-down animation */}
+        {/* Submenu hiển thị có animation */}
         {!isCollapsed && (
           <div
             className={`overflow-hidden transition-all duration-300 ease-in-out ${
@@ -136,7 +143,7 @@ const SidebarItem = ({
             role="menu"
             aria-labelledby={`${item.name}-button`}
           >
-            <div className="mt-1.5 space-y-1 border-l-2 border-gray-200/30 ml-2 pl-3">
+            <div className="mt-1.5 space-y-1 border-l-2 border-blue-100/40 ml-2 pl-3">
               {item.submenus.map((sub) => (
                 <SidebarItem
                   key={sub.name}
@@ -155,18 +162,20 @@ const SidebarItem = ({
     );
   }
 
-  // Render leaf menu (không có submenu)
+  // =============================
+  // Render menu không có submenu
+  // =============================
   return (
     <div className={`${getIndentClass()} group relative`}>
       <Link
         to={item.path}
         onClick={onNavigate}
-        className={`${baseClasses} ${activeClasses} relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-100`}
+        className={`${baseClasses} ${activeClasses} relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white`}
       >
-        {/* Subtle hover overlay - điều chỉnh opacity thấp hơn để tránh che */}
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent group-hover:opacity-100 opacity-0 transition-opacity duration-200 rounded-xl pointer-events-none" />
+        {/* Hover overlay tinh tế */}
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-50/30 to-transparent group-hover:opacity-100 opacity-0 transition-opacity duration-200 rounded-xl pointer-events-none" />
 
-        {/* Icon chỉ cho level 1 */}
+        {/* Icon */}
         {item.icon && level === 1 && (
           <div className="relative z-10 flex-shrink-0">
             <item.icon
@@ -181,34 +190,35 @@ const SidebarItem = ({
           </div>
         )}
 
+        {/* Label */}
         {!isCollapsed && (
           <span className="relative z-10 flex-1 truncate transition-colors duration-200 min-w-0">
             {item.name}
           </span>
         )}
 
-        {/* Cải thiện badge: smaller, better colors */}
+        {/* Badge nhỏ (nếu có) */}
         {!isCollapsed && item.badge && (
           <span
             className={`relative z-10 ml-2 px-2 py-1 text-xs font-medium rounded-full shadow-sm ${
               item.badge.color === "success"
-                ? "bg-green-100 text-green-700"
+                ? "bg-green-50 text-green-700 border border-green-200"
                 : item.badge.color === "warning"
-                ? "bg-yellow-100 text-yellow-700"
+                ? "bg-amber-50 text-amber-700 border border-amber-200"
                 : item.badge.color === "error"
-                ? "bg-red-100 text-red-700"
-                : "bg-gray-100 text-gray-700"
+                ? "bg-red-50 text-red-700 border border-red-200"
+                : "bg-blue-50 text-blue-700 border border-blue-200"
             }`}
           >
             {item.badge.text}
           </span>
         )}
 
-        {/* Active indicators: left bar + subtle bg - adjust left bar to 0 để khớp border */}
+        {/* Active indicators */}
         {isItemActive && (
           <>
-            <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-gradient-to-b from-blue-500 to-indigo-600 rounded-r-full" />
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-50/30 to-indigo-50/30 rounded-xl" />
+            <div className="absolute -left-1 top-0 bottom-0 w-1 bg-gradient-to-b from-blue-500 via-cyan-500 to-blue-600 rounded-r-full shadow-sm" />
+            <div className="absolute inset-0 bg-gradient-to-r from-blue-50/40 via-cyan-50/20 to-transparent rounded-xl" />
           </>
         )}
       </Link>
