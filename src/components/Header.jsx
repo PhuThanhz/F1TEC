@@ -11,17 +11,18 @@ import { useNavigate } from "react-router-dom";
 
 const Logo = () => (
   <div className="flex items-center space-x-3 group cursor-pointer">
-    <div className="relative">
-      <div className="w-11 h-11 bg-white rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/40 group-hover:shadow-blue-500/60 transition-all duration-300 group-hover:scale-105 border-2 border-blue-200">
-        <span className="text-3xl">🌊</span>
-      </div>
-      <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-400 rounded-full border-2 border-white animate-pulse"></div>
+    <div className="relative bg-white/95 rounded-xl p-2 shadow-lg shadow-blue-500/30 group-hover:shadow-blue-500/50 transition-all duration-300 group-hover:scale-105">
+      <img 
+        src="/LOGOFINAL.png" 
+        alt="Lotus Logo"
+        className="h-9 w-9 object-contain"
+      />
     </div>
     <div className="hidden md:block">
-      <span className="text-xl font-light text-white tracking-wider drop-shadow-lg">
+      <span className="text-lg font-bold text-white tracking-wide drop-shadow-lg leading-none">
         Lotus Panel
       </span>
-      <p className="text-xs text-blue-50 font-light">Hệ thống quản lý</p>
+      <p className="text-[10px] text-white/95 font-medium tracking-wide leading-none mt-0.5">Lotus Group Corporation</p>
     </div>
   </div>
 );
@@ -84,7 +85,7 @@ const Header = ({ toggleSidebar }) => {
         </svg>
       </div>
 
-      <div className="container mx-auto py-3.5 px-4 md:px-6 flex justify-between items-center relative z-10">
+      <div className="container mx-auto py-3 px-4 md:px-6 flex justify-between items-center relative z-10">
         {/* Toggle sidebar + Logo */}
         <div className="flex items-center space-x-4">
           <button
@@ -107,7 +108,6 @@ const Header = ({ toggleSidebar }) => {
               className="w-full py-2.5 pl-11 pr-4 rounded-2xl bg-white/95 backdrop-blur-sm text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cyan-300 border border-blue-100"
             />
             <MagnifyingGlassIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-blue-400 text-lg"></span>
           </div>
         </div>
 

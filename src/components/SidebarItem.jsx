@@ -2,10 +2,9 @@ import { Link, useLocation } from "react-router-dom";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 
 /**
- * SidebarItem component - Japanese Style
- * - Hỗ trợ menu nhiều cấp (multi-level)
- * - Highlight item đang active
- * - Tự động mở/đóng submenu
+ * SidebarItem component - multi-level, clean active logic
+ * - Fix: Chỉ highlight submenu đang active (không double highlight)
+ * - Giữ hiệu ứng mở parent khi submenu được chọn
  */
 const SidebarItem = ({
   item,
@@ -16,37 +15,48 @@ const SidebarItem = ({
   onNavigate
 }) => {
   const location = useLocation();
-
   const hasSubmenus = item.submenus?.length > 0;
   const isMenuOpen = openMenus[item.name];
+  const currentPath = location.pathname.toLowerCase();
 
-  // ✅ Active logic: xác định menu đang active (kể cả submenu nhiều cấp)
+  // ============================
+  // ✅ Active logic (đã fix)
+  // ============================
   const isItemActive = (() => {
-    if (!item.path) return false;
-
-    const currentPath = location.pathname.toLowerCase();
-    const itemPath = item.path.toLowerCase();
+    const checkSubmenusActive = (submenus) => {
+      return submenus.some((sub) => {
+        if (!sub.path) return false;
+        const subPath = sub.path.toLowerCase();
+        const exactMatch = currentPath === subPath;
+        const deepMatch = sub.submenus
+          ? checkSubmenusActive(sub.submenus)
+          : false;
+        return exactMatch || deepMatch;
+      });
+    };
 
     if (hasSubmenus) {
-      return (
-        currentPath.startsWith(itemPath) ||
-        item.submenus.some((sub) => {
-          const subPath = sub.path.toLowerCase();
-          return (
-            currentPath.startsWith(subPath) ||
-            (sub.submenus &&
-              sub.submenus.some((deepSub) =>
-                currentPath.startsWith(deepSub.path.toLowerCase())
-              ))
-          );
-        })
-      );
+      const isSubmenuActive = checkSubmenusActive(item.submenus);
+      const isParentActive =
+        item.path && currentPath === item.path.toLowerCase();
+      // ✅ Chỉ highlight cha nếu chính nó active, không phải con
+      return isParentActive || isSubmenuActive || isMenuOpen;
     }
 
-    return currentPath.startsWith(itemPath);
+    // Menu không có submenu
+    return item.path && currentPath === item.path.toLowerCase();
   })();
 
-  // 🧩 Style helpers — căn chỉnh font và khoảng cách theo level
+  // ============================
+  // 🔧 Event handler
+  // ============================
+  const handleToggleMenu = () => {
+    toggleSubmenu(item.name, level === 1);
+  };
+
+  // ============================
+  // 🧩 Style helpers
+  // ============================
   const getTextStyle = () => {
     if (level === 1) return "text-sm font-medium";
     if (level === 2) return "text-sm font-normal";
@@ -75,22 +85,24 @@ const SidebarItem = ({
   `;
 
   const activeClasses = isItemActive
-    ? "bg-gradient-to-r from-blue-50 via-cyan-50/50 to-blue-50/30 text-blue-700 shadow-sm border-l-4 border-blue-500"
+    ? hasSubmenus && !item.submenus.some((sub) => currentPath === sub.path?.toLowerCase())
+      ? "bg-blue-50/40 text-blue-700 font-semibold shadow-sm border-l-4 border-blue-400"
+      : "bg-gradient-to-r from-blue-50 via-cyan-50/50 to-blue-50/30 text-blue-700 shadow-sm border-l-4 border-blue-500"
     : "text-gray-600 hover:bg-blue-50/30 hover:text-blue-700 hover:shadow-sm";
 
-  // =============================
-  // Render menu có submenu
-  // =============================
+  // ============================
+  // 🔽 Render: menu có submenu
+  // ============================
   if (hasSubmenus) {
     return (
       <div className={`${getIndentClass()} group relative`}>
         <button
-          onClick={() => toggleSubmenu(item.name, level === 1)}
+          onClick={handleToggleMenu}
           className={`${baseClasses} ${activeClasses} relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white`}
           aria-expanded={isMenuOpen}
           aria-haspopup="true"
         >
-          {/* Hover overlay tinh tế */}
+          {/* Hover overlay */}
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-50/30 to-transparent group-hover:opacity-100 opacity-0 transition-opacity duration-200 rounded-xl pointer-events-none" />
 
           {/* Icon (level 1) */}
@@ -108,7 +120,7 @@ const SidebarItem = ({
             </div>
           )}
 
-          {/* Label và mũi tên (nếu không collapsed) */}
+          {/* Label + mũi tên */}
           {!isCollapsed && (
             <>
               <span className="relative z-10 flex-1 text-left truncate transition-colors duration-200 min-w-0">
@@ -126,13 +138,13 @@ const SidebarItem = ({
             </>
           )}
 
-          {/* Vạch highlight khi active */}
+          {/* Thanh viền trái khi active */}
           {isItemActive && (
             <div className="absolute -left-1 top-0 bottom-0 w-1 bg-gradient-to-b from-blue-500 via-cyan-500 to-blue-600 rounded-r-full shadow-sm" />
           )}
         </button>
 
-        {/* Submenu hiển thị có animation */}
+        {/* Submenu */}
         {!isCollapsed && (
           <div
             className={`overflow-hidden transition-all duration-300 ease-in-out ${
@@ -162,9 +174,9 @@ const SidebarItem = ({
     );
   }
 
-  // =============================
-  // Render menu không có submenu
-  // =============================
+  // ============================
+  // 🔹 Render: menu không có submenu
+  // ============================
   return (
     <div className={`${getIndentClass()} group relative`}>
       <Link
@@ -172,7 +184,7 @@ const SidebarItem = ({
         onClick={onNavigate}
         className={`${baseClasses} ${activeClasses} relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white`}
       >
-        {/* Hover overlay tinh tế */}
+        {/* Hover overlay */}
         <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-50/30 to-transparent group-hover:opacity-100 opacity-0 transition-opacity duration-200 rounded-xl pointer-events-none" />
 
         {/* Icon */}
@@ -197,7 +209,7 @@ const SidebarItem = ({
           </span>
         )}
 
-        {/* Badge nhỏ (nếu có) */}
+        {/* Badge */}
         {!isCollapsed && item.badge && (
           <span
             className={`relative z-10 ml-2 px-2 py-1 text-xs font-medium rounded-full shadow-sm ${

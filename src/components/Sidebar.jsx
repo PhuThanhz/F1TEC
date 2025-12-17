@@ -65,19 +65,29 @@ const Sidebar = ({ isOpen, toggleSidebar, onCollapse }) => {
     if (newCollapsed) setOpenMenus({});
   }, [isCollapsed, onCollapse]);
 
-  // 🔹 Mở/đóng submenu
-  const toggleSubmenu = useCallback((menuName, closeOthers = true) => {
+  // 🔹 Mở/đóng submenu - ⭐ FIX: Chỉ đóng menu level 1 khác
+  const toggleSubmenu = useCallback((menuName, isLevel1 = false) => {
     setOpenMenus((prev) => {
       const newOpenMenus = { ...prev };
-      if (newOpenMenus[menuName]) delete newOpenMenus[menuName];
-      else {
+      
+      // Toggle menu này
+      if (newOpenMenus[menuName]) {
+        delete newOpenMenus[menuName];
+      } else {
         newOpenMenus[menuName] = true;
-        if (closeOthers) {
-          Object.keys(newOpenMenus).forEach((k) => {
-            if (k !== menuName) delete newOpenMenus[k];
+        
+        // ⭐ Nếu là level 1, đóng các menu level 1 khác
+        if (isLevel1) {
+          Object.keys(newOpenMenus).forEach((key) => {
+            // Chỉ xóa các menu level 1 (menu cha không có dấu chấm)
+            // Giữ lại menu level 2+ (có ký tự đặc biệt hoặc nested)
+            if (key !== menuName && !key.includes(".")) {
+              delete newOpenMenus[key];
+            }
           });
         }
       }
+      
       return newOpenMenus;
     });
   }, []);
@@ -146,23 +156,15 @@ const Sidebar = ({ isOpen, toggleSidebar, onCollapse }) => {
             {!isCollapsed ? (
               <div className="flex items-center justify-between relative z-10">
                 <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 bg-gradient-to-br from-blue-500 via-cyan-500 to-blue-600 rounded-2xl flex items-center justify-center shadow-lg ring-2 ring-blue-200/50">
-                    <svg
-                      className="w-5 h-5 text-white"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M13 10V3L4 14h7v7l9-11h-7z"
-                      />
-                    </svg>
+                  <div className="w-11 h-11 bg-white rounded-2xl flex items-center justify-center shadow-xl ring-2 ring-blue-300/50 p-2 hover:scale-105 transition-transform duration-300">
+                    <img 
+                      src="/LOGOFINAL.png" 
+                      alt="Lotus Logo"
+                      className="w-full h-full object-contain"
+                    />
                   </div>
                   <div>
-                    <h2 className="text-base font-light text-gray-900 tracking-wide">
+                    <h2 className="text-base font-semibold text-gray-900 tracking-wide">
                       Lotus Panel
                     </h2>
                     <p className="text-xs text-gray-500 font-light">
@@ -180,20 +182,12 @@ const Sidebar = ({ isOpen, toggleSidebar, onCollapse }) => {
               </div>
             ) : (
               <div className="flex flex-col items-center space-y-3 pt-2 relative z-10">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 via-cyan-500 to-blue-600 rounded-2xl flex items-center justify-center shadow-lg ring-2 ring-blue-200/50">
-                  <svg
-                    className="w-5 h-5 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M13 10V3L4 14h7v7l9-11h-7z"
-                    />
-                  </svg>
+                <div className="w-11 h-11 bg-white rounded-2xl flex items-center justify-center shadow-xl ring-2 ring-blue-300/50 p-2 hover:scale-105 transition-transform duration-300">
+                  <img 
+                    src="/LOGOFINAL.png" 
+                    alt="Lotus Logo"
+                    className="w-full h-full object-contain"
+                  />
                 </div>
                 <button
                   onClick={handleCollapse}

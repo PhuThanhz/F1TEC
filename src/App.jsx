@@ -5,20 +5,17 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import LoginPage from "./modules/auth/LoginPage";
 import LogoutPage from "./modules/auth/LogoutPage";
 
-// Dashboard routes cho từng role
+// Dashboard Admin (chỉ còn module này)
 import AdminRoutes from "./modules/dashboard-admin/routes";
-import SupplierRoutes from "./modules/dashboard-suppiler/routes";
-import DistributorRoutes from "./modules/dashboard-distributor/routes";
-import StaffRoutes from "./modules/dashboard-staff/routes";
 
 function App() {
-  // ✅ State theo dõi trạng thái đăng nhập & role
+  // Trạng thái đăng nhập và vai trò người dùng
   const [isAuthenticated, setIsAuthenticated] = useState(
     localStorage.getItem("isAuthenticated") === "true"
   );
   const [userRole, setUserRole] = useState(localStorage.getItem("userRole"));
 
-  // ✅ Cập nhật state khi có thay đổi role hoặc logout
+  // Lắng nghe sự kiện thay đổi vai trò người dùng
   useEffect(() => {
     const handleRoleChanged = () => {
       const auth = localStorage.getItem("isAuthenticated") === "true";
@@ -31,7 +28,7 @@ function App() {
     return () => window.removeEventListener("roleChanged", handleRoleChanged);
   }, []);
 
-  // ✅ Nếu chưa login → chỉ hiển thị trang login
+  // Nếu chưa đăng nhập → quay về trang đăng nhập
   if (!isAuthenticated) {
     return (
       <Routes>
@@ -41,39 +38,25 @@ function App() {
     );
   }
 
-  // ✅ Nếu login rồi → render dashboard đúng role
-  let DashboardRoutes;
-  switch (userRole) {
-    case "admin":
-      DashboardRoutes = <AdminRoutes />;
-      break;
-    case "supplier":
-      DashboardRoutes = <SupplierRoutes />;
-      break;
-    case "distributor":
-      DashboardRoutes = <DistributorRoutes />;
-      break;
-    case "staff":
-      DashboardRoutes = <StaffRoutes />;
-      break;
-    default:
-      // Nếu role không hợp lệ → reset login
-      localStorage.removeItem("isAuthenticated");
-      localStorage.removeItem("userRole");
-      window.dispatchEvent(new Event("roleChanged"));
-      return <Navigate to="/login" replace />;
+  // Nếu đã đăng nhập → render dashboard admin
+  if (userRole !== "admin") {
+    // Nếu role không phải admin, logout và quay lại login
+    localStorage.removeItem("isAuthenticated");
+    localStorage.removeItem("userRole");
+    window.dispatchEvent(new Event("roleChanged"));
+    return <Navigate to="/login" replace />;
   }
 
   return (
     <Routes>
-      {/* ✅ Logout luôn có thể truy cập */}
+      {/* Đăng xuất */}
       <Route path="/logout" element={<LogoutPage />} />
 
-      {/* ✅ Render dashboard tương ứng */}
-      <Route path="/*" element={DashboardRoutes} />
+      {/* Dashboard admin */}
+      <Route path="/*" element={<AdminRoutes />} />
 
-      {/* ✅ Fallback: Nếu route không tồn tại */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {/* Mặc định điều hướng về dashboard */}
+      <Route path="*" element={<Navigate to="/dashboard/overview" replace />} />
     </Routes>
   );
 }
