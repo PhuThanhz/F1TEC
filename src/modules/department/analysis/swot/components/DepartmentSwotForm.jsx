@@ -1,10 +1,14 @@
-import { useState } from "react";
-import { 
-  ArrowLeft, 
-  Save, 
-  Plus, 
-  X, 
-  Building2, 
+// src/components/DepartmentSwotForm.jsx
+// PHIÊN BẢN HOÀN CHỈNH CUỐI CÙNG: KHÔNG TRÙNG LẶP + GIAO DIỆN ITEM GỌN GÀNG ĐẸP MẮT + NĂM KẾ HOẠCH 2026
+
+import { useState, useEffect } from "react";
+import DepartmentReviewSection from "./DepartmentReviewSection";
+import {
+  ArrowLeft,
+  Save,
+  Plus,
+  X,
+  Building2,
   Briefcase,
   TrendingUp,
   TrendingDown,
@@ -13,33 +17,26 @@ import {
   DollarSign,
   Users,
   Settings,
-  UserCircle,
   Cpu,
-  Edit3,
-  Check
+  CheckCircle,
 } from "lucide-react";
 
 export default function DepartmentSwotForm({ department, onBack, onSave }) {
   const isNew = !department;
 
-  const companyData = {
-    "Công ty A": ["Nhân sự", "Kinh doanh", "Công nghệ"],
-    "Công ty B": ["Tài chính", "Marketing", "Vận hành"],
-    "Công ty C": ["R&D", "Pháp chế"],
-  };
+  // Load companyData từ localStorage
+  const [companyData, setCompanyData] = useState(() => {
+    const saved = localStorage.getItem("swotCompanyData");
+    return saved
+      ? JSON.parse(saved)
+      : {
+          "Công ty A": ["Nhân sự", "Kinh doanh", "Công nghệ"],
+          "Công ty B": ["Tài chính", "Marketing", "Vận hành"],
+          "Công ty C": ["R&D", "Pháp chế"],
+        };
+  });
 
-  const [selectedCompany, setSelectedCompany] = useState(
-    isNew ? "" : department.company
-  );
-  const [selectedDept, setSelectedDept] = useState(
-    isNew ? "" : department.name
-  );
-
-  const [isAddingCompany, setIsAddingCompany] = useState(false);
-  const [isAddingDept, setIsAddingDept] = useState(false);
-  const [newCompanyName, setNewCompanyName] = useState("");
-  const [newDeptName, setNewDeptName] = useState("");
-
+  // State cho SWOT và Review
   const [swotData, setSwotData] = useState({
     Strengths: {},
     Weaknesses: {},
@@ -47,92 +44,207 @@ export default function DepartmentSwotForm({ department, onBack, onSave }) {
     Threats: {},
   });
 
-  // Inline editing states
-  const [editingItem, setEditingItem] = useState(null); // {type, cat, index, value}
-  const [newItemInput, setNewItemInput] = useState({}); // {type_cat: value}
+  const [reviewData, setReviewData] = useState({
+    achievements: [],
+    orgChart: [],
+    departmentFeedback: [],
+    limitations: [],
+    others: [],
+  });
+
+  // FIX: Đảm bảo orgChart luôn là mảng khi load dữ liệu cũ
+  useEffect(() => {
+    if (!isNew && department?.id) {
+      const saved = localStorage.getItem(`swotData_${department.id}`);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+
+          setSwotData(parsed.swotData || {
+            Strengths: {},
+            Weaknesses: {},
+            Opportunities: {},
+            Threats: {},
+          });
+
+          const loadedReviewData = parsed.reviewData || {
+            achievements: [],
+            orgChart: [],
+            departmentFeedback: [],
+            limitations: [],
+            others: [],
+          };
+
+          const safeOrgChart = (() => {
+            const raw = loadedReviewData.orgChart;
+            if (Array.isArray(raw)) return raw;
+            if (raw && typeof raw === "object") return [raw];
+            return [];
+          })();
+
+          setReviewData({
+            ...loadedReviewData,
+            orgChart: safeOrgChart,
+          });
+        } catch (e) {
+          console.error("Lỗi parse dữ liệu:", e);
+        }
+      }
+    }
+  }, [isNew, department?.id]);
+
+  const [selectedCompany, setSelectedCompany] = useState(isNew ? "" : department?.company || "");
+  const [selectedDept, setSelectedDept] = useState(isNew ? "" : department?.name || "");
+
+  const [isAddingCompany, setIsAddingCompany] = useState(false);
+  const [isAddingDept, setIsAddingDept] = useState(false);
+  const [newCompanyName, setNewCompanyName] = useState("");
+  const [newDeptName, setNewDeptName] = useState("");
+
+  // Modal SWOT
+  const [isSwotModalOpen, setIsSwotModalOpen] = useState(false);
+  const [swotModalData, setSwotModalData] = useState({
+    type: "",
+    category: "",
+    value: "",
+    index: null,
+  });
+
+  // Ngăn lưu nhiều lần gây trùng lặp
+  const [isSavingSwot, setIsSavingSwot] = useState(false);
+
+  const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
+
+  // Lưu companyData khi thay đổi
+  useEffect(() => {
+    localStorage.setItem("swotCompanyData", JSON.stringify(companyData));
+  }, [companyData]);
 
   const blocks = [
-    { 
-      key: "Strengths", 
-      title: "Strengths", 
-      subtitle: "Điểm mạnh",
-      color: "from-emerald-500 to-emerald-600",
-      bg: "bg-emerald-50",
-      border: "border-emerald-200",
-      textColor: "text-emerald-700",
-      icon: TrendingUp
-    },
-    { 
-      key: "Weaknesses", 
-      title: "Weaknesses", 
-      subtitle: "Điểm yếu",
-      color: "from-red-500 to-red-600",
-      bg: "bg-red-50",
-      border: "border-red-200",
-      textColor: "text-red-700",
-      icon: TrendingDown
-    },
-    { 
-      key: "Opportunities", 
-      title: "Opportunities", 
-      subtitle: "Cơ hội",
-      color: "from-blue-500 to-blue-600",
-      bg: "bg-blue-50",
-      border: "border-blue-200",
-      textColor: "text-blue-700",
-      icon: Target
-    },
-    { 
-      key: "Threats", 
-      title: "Threats", 
-      subtitle: "Thách thức",
-      color: "from-amber-500 to-amber-600",
-      bg: "bg-amber-50",
-      border: "border-amber-200",
-      textColor: "text-amber-700",
-      icon: AlertTriangle
-    },
+    { key: "Strengths", subtitle: "Điểm mạnh", color: "from-emerald-500 to-emerald-600", bg: "bg-emerald-50", border: "border-emerald-200", icon: TrendingUp },
+    { key: "Weaknesses", subtitle: "Điểm yếu", color: "from-red-500 to-red-600", bg: "bg-red-50", border: "border-red-200", icon: TrendingDown },
+    { key: "Opportunities", subtitle: "Cơ hội", color: "from-blue-500 to-blue-600", bg: "bg-blue-50", border: "border-blue-200", icon: Target },
+    { key: "Threats", subtitle: "Thách thức", color: "from-amber-500 to-amber-600", bg: "bg-amber-50", border: "border-amber-200", icon: AlertTriangle },
   ];
 
   const categories = [
-    { name: "Tài chính", icon: DollarSign },
-    { name: "Khách hàng", icon: Users },
-    { name: "Quy trình", icon: Settings },
-    { name: "Con người", icon: UserCircle },
-    { name: "Công nghệ", icon: Cpu },
+    { name: "Tài chính", icon: DollarSign, desc: "Nguồn lực & hiệu quả tài chính" },
+    { name: "Khách hàng", icon: Users, desc: "Thị trường & quan hệ khách hàng" },
+    { name: "Quy trình", icon: Settings, desc: "Vận hành & quy trình nội bộ" },
+    { name: "Con người", icon: Users, desc: "Năng lực & phát triển nhân sự" },
+    { name: "Công nghệ", icon: Cpu, desc: "Hạ tầng & nền tảng số" },
   ];
 
-  const handleAddItem = (type, cat) => {
-    const key = `${type}_${cat}`;
-    const value = newItemInput[key]?.trim();
-    if (!value) return;
-    
-    setSwotData((prev) => {
-      const updated = { ...prev };
-      if (!updated[type][cat]) updated[type][cat] = [];
-      updated[type][cat].push(value);
-      return updated;
+  const handleAddSwot = (type, cat) => {
+    const block = blocks.find(b => b.key === type);
+    setSwotModalData({
+      type,
+      category: cat,
+      value: "",
+      index: null,
+      blockColor: block.color,
+      blockIcon: block.icon,
     });
-    setNewItemInput({ ...newItemInput, [key]: "" });
+    setIsSwotModalOpen(true);
   };
 
-  const handleUpdateItem = () => {
-    if (!editingItem || !editingItem.value.trim()) return;
-    
-    setSwotData((prev) => {
-      const updated = { ...prev };
-      updated[editingItem.type][editingItem.cat][editingItem.index] = editingItem.value;
-      return { ...updated };
+  const handleEditSwot = (type, cat, index) => {
+    const block = blocks.find(b => b.key === type);
+    const currentValue = swotData[type][cat][index];
+    setSwotModalData({
+      type,
+      category: cat,
+      value: currentValue,
+      index,
+      blockColor: block.color,
+      blockIcon: block.icon,
     });
-    setEditingItem(null);
+    setIsSwotModalOpen(true);
   };
 
-  const handleRemove = (type, cat, i) => {
-    setSwotData((prev) => {
-      const updated = { ...prev };
-      updated[type][cat].splice(i, 1);
-      return { ...updated };
-    });
+  // FIX TRÙNG LẶP HOÀN TOÀN
+const handleSaveSwotItem = () => {
+  if (!swotModalData.value.trim()) return;
+
+  setSwotData(prev => {
+    const { type, category, value, index } = swotModalData;
+
+    const prevType = prev[type] || {};
+    const prevArr = prevType[category] || [];
+
+    let newArr;
+
+    if (index === null) {
+      // Thêm mới
+      newArr = [...prevArr, value.trim()];
+    } else {
+      // Chỉnh sửa
+      newArr = prevArr.map((item, i) =>
+        i === index ? value.trim() : item
+      );
+    }
+
+    return {
+      ...prev,
+      [type]: {
+        ...prevType,
+        [category]: newArr,
+      },
+    };
+  });
+
+  setIsSwotModalOpen(false);
+  setSwotModalData({
+    type: "",
+    category: "",
+    value: "",
+    index: null,
+  });
+};
+
+
+  const handleRemoveSwot = (type, cat, i) => {
+  setSwotData(prev => {
+    const prevType = prev[type] || {};
+    const prevArr = prevType[cat] || [];
+
+    const newArr = prevArr.filter((_, index) => index !== i);
+
+    const newType = { ...prevType };
+    if (newArr.length > 0) {
+      newType[cat] = newArr;
+    } else {
+      delete newType[cat];
+    }
+
+    return {
+      ...prev,
+      [type]: newType,
+    };
+  });
+};
+
+
+  const handleAddNewCompany = () => {
+    if (!newCompanyName.trim()) return;
+    const name = newCompanyName.trim();
+    setCompanyData(prev => ({ ...prev, [name]: [] }));
+    setSelectedCompany(name);
+    setIsAddingCompany(false);
+    setNewCompanyName("");
+  };
+
+  const handleAddNewDept = () => {
+    if (!newDeptName.trim() || !selectedCompany) return;
+    const name = newDeptName.trim();
+    setCompanyData(prev => ({
+      ...prev,
+      [selectedCompany]: [...(prev[selectedCompany] || []), name],
+    }));
+    setSelectedDept(name);
+    setIsAddingDept(false);
+    setNewDeptName("");
   };
 
   const handleSave = () => {
@@ -142,43 +254,125 @@ export default function DepartmentSwotForm({ department, onBack, onSave }) {
         return;
       }
 
+      const newDeptId = Date.now();
+      const planYear = new Date().getFullYear() + 1;
+
       const newDept = {
-        id: Date.now(),
+        id: newDeptId,
         name: selectedDept,
         company: selectedCompany,
         analyzed: true,
+        year: planYear,
       };
 
-      onSave(null, newDept);
+      const savedDepts = JSON.parse(localStorage.getItem("swotDepartments") || "[]");
+      savedDepts.push(newDept);
+      localStorage.setItem("swotDepartments", JSON.stringify(savedDepts));
+
+      localStorage.setItem(`swotData_${newDeptId}`, JSON.stringify({
+        swotData,
+        reviewData,
+      }));
+
+      setSuccessMessage(`Đã tạo thành công SWOT cho "${selectedDept}" - ${selectedCompany} (Năm ${planYear})`);
     } else {
-      onSave(department.id);
+      localStorage.setItem(`swotData_${department.id}`, JSON.stringify({
+        swotData,
+        reviewData,
+      }));
+      setSuccessMessage(`Đã cập nhật SWOT cho "${department.name}"`);
     }
+
+    setIsSuccessModalOpen(true);
+    setTimeout(() => {
+      onSave();
+    }, 2000);
   };
 
-  const handleAddNewCompany = () => {
-    if (!newCompanyName.trim()) return;
-    companyData[newCompanyName.trim()] = [];
-    setSelectedCompany(newCompanyName.trim());
-    setIsAddingCompany(false);
-    setNewCompanyName("");
-  };
-
-  const handleAddNewDept = () => {
-    if (!newDeptName.trim()) return;
-    if (!companyData[selectedCompany]) companyData[selectedCompany] = [];
-    companyData[selectedCompany].push(newDeptName.trim());
-    setSelectedDept(newDeptName.trim());
-    setIsAddingDept(false);
-    setNewDeptName("");
-  };
-
-  // Calculate stats
-  const getTotalCount = (type) => {
-    return Object.values(swotData[type]).reduce((sum, arr) => sum + arr.length, 0);
-  };
+  const ModalIcon = swotModalData.blockIcon || null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-50">
+      {/* Modal thành công */}
+      {isSuccessModalOpen && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 p-4">
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="absolute w-32 h-32 bg-blue-400/30 rounded-full animate-ping"></div>
+              <div className="absolute w-24 h-24 bg-emerald-400/40 rounded-full animate-pulse"></div>
+            </div>
+            <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden">
+              <div className="h-2 bg-gradient-to-r from-blue-500 via-emerald-500 to-blue-500"></div>
+              <div className="p-8 text-center">
+                <div className="relative inline-flex mb-6">
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-400 to-emerald-400 rounded-full blur-xl opacity-60 animate-pulse"></div>
+                  <div className="relative bg-gradient-to-br from-blue-500 to-emerald-500 p-4 rounded-full shadow-lg">
+                    <CheckCircle className="w-16 h-16 text-white" strokeWidth={2.5} />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-emerald-600 bg-clip-text text-transparent">
+                  Thành công!
+                </h3>
+                <p className="text-base text-slate-600 leading-relaxed px-4 mt-2">{successMessage}</p>
+                <div className="flex justify-center gap-2 mt-6">
+                  <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce"></div>
+                  <div className="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></div>
+                  <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal thêm/sửa nội dung SWOT */}
+      {isSwotModalOpen && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden">
+            <div className={`flex items-center gap-3 p-6 border-b-2 border-slate-200 bg-gradient-to-r ${swotModalData.blockColor}`}>
+              <div className="p-2.5 bg-white/20 rounded-xl">
+                {ModalIcon && <ModalIcon className="w-5 h-5 text-white" />}
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-bold text-white">
+                  {swotModalData.index === null ? "Thêm nội dung mới" : "Chỉnh sửa nội dung"} - {swotModalData.category}
+                </h3>
+              </div>
+              <button onClick={() => setIsSwotModalOpen(false)} className="p-2 hover:bg-white/20 rounded-lg transition-all">
+                <X className="w-5 h-5 text-white" />
+              </button>
+            </div>
+            <div className="p-6">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">Nội dung</label>
+              <textarea
+                value={swotModalData.value}
+                onChange={(e) => setSwotModalData(prev => ({ ...prev, value: e.target.value }))}
+                placeholder={`Nhập nội dung cho ${swotModalData.category}...`}
+                className="w-full h-48 px-4 py-3 border-2 border-slate-300 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none resize-none text-sm text-slate-700 placeholder:text-slate-400 transition-all"
+                autoFocus
+              />
+              <p className="text-xs text-slate-500 mt-2">{swotModalData.value.length} ký tự</p>
+            </div>
+            <div className="flex items-center justify-end gap-3 p-6 pt-0">
+              <button onClick={() => setIsSwotModalOpen(false)} className="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-all">
+                Hủy
+              </button>
+              <button
+                onClick={handleSaveSwotItem}
+                disabled={!swotModalData.value.trim() || isSavingSwot}
+                className={`px-5 py-2.5 rounded-xl text-sm font-semibold text-white transition-all ${
+                  swotModalData.value.trim() && !isSavingSwot
+                    ? `bg-gradient-to-br ${swotModalData.blockColor} hover:shadow-lg`
+                    : 'bg-slate-300 cursor-not-allowed'
+                }`}
+              >
+                {isSavingSwot ? "Đang lưu..." : (swotModalData.index === null ? "Lưu nội dung" : "Cập nhật")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
@@ -189,13 +383,13 @@ export default function DepartmentSwotForm({ department, onBack, onSave }) {
                   <Target className="w-7 h-7 text-white" />
                 </div>
                 <h1 className="text-3xl font-bold text-slate-900">
-                  {isNew ? "Tạo phân tích SWOT mới" : `Phân tích SWOT – ${department.name}`}
+                  {isNew ? "Tạo phân tích SWOT mới" : `Chỉnh sửa SWOT – ${department.name}`}
                 </h1>
               </div>
               <p className="text-slate-600 ml-12">
                 {isNew
-                  ? "Chọn công ty và phòng ban, sau đó điền thông tin phân tích"
-                  : "Cập nhật thông tin điểm mạnh, yếu, cơ hội và thách thức"}
+                  ? "Chọn công ty và phòng ban trước khi phân tích SWOT"
+                  : "Cập nhật điểm mạnh, điểm yếu, cơ hội, thách thức và phần nhìn lại"}
               </p>
             </div>
             <div className="flex gap-3">
@@ -217,12 +411,11 @@ export default function DepartmentSwotForm({ department, onBack, onSave }) {
           </div>
         </div>
 
-        {/* Selection Section - Only for new */}
+        {/* Phần chọn công ty/phòng ban (chỉ hiện khi tạo mới) */}
         {isNew && (
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-6">
             <h3 className="text-lg font-semibold text-slate-900 mb-5">Thông tin phòng ban</h3>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Company Selection */}
               <div>
                 <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 mb-3">
                   <Building2 className="w-4 h-4 text-blue-600" />
@@ -245,9 +438,7 @@ export default function DepartmentSwotForm({ department, onBack, onSave }) {
                   >
                     <option value="">-- Chọn công ty --</option>
                     {Object.keys(companyData).map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
+                      <option key={c} value={c}>{c}</option>
                     ))}
                     <option value="new">+ Thêm công ty mới</option>
                   </select>
@@ -258,27 +449,18 @@ export default function DepartmentSwotForm({ department, onBack, onSave }) {
                       placeholder="Nhập tên công ty mới..."
                       value={newCompanyName}
                       onChange={(e) => setNewCompanyName(e.target.value)}
-                      onKeyPress={(e) => e.key === 'Enter' && handleAddNewCompany()}
                       className="flex-1 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
-                      autoFocus
                     />
-                    <button
-                      onClick={handleAddNewCompany}
-                      className="px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium transition-colors"
-                    >
+                    <button onClick={handleAddNewCompany} className="px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium transition-colors">
                       Thêm
                     </button>
-                    <button
-                      onClick={() => setIsAddingCompany(false)}
-                      className="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition-colors"
-                    >
+                    <button onClick={() => { setIsAddingCompany(false); setNewCompanyName(""); }} className="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition-colors">
                       Hủy
                     </button>
                   </div>
                 )}
               </div>
 
-              {/* Department Selection */}
               <div>
                 <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 mb-3">
                   <Briefcase className="w-4 h-4 text-blue-600" />
@@ -308,9 +490,7 @@ export default function DepartmentSwotForm({ department, onBack, onSave }) {
                     </option>
                     {selectedCompany &&
                       companyData[selectedCompany]?.map((d) => (
-                        <option key={d} value={d}>
-                          {d}
-                        </option>
+                        <option key={d} value={d}>{d}</option>
                       ))}
                     {selectedCompany && <option value="new">+ Thêm phòng ban mới</option>}
                   </select>
@@ -321,20 +501,12 @@ export default function DepartmentSwotForm({ department, onBack, onSave }) {
                       placeholder="Nhập tên phòng ban mới..."
                       value={newDeptName}
                       onChange={(e) => setNewDeptName(e.target.value)}
-                      onKeyPress={(e) => e.key === 'Enter' && handleAddNewDept()}
                       className="flex-1 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
-                      autoFocus
                     />
-                    <button
-                      onClick={handleAddNewDept}
-                      className="px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium transition-colors"
-                    >
+                    <button onClick={handleAddNewDept} className="px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium transition-colors">
                       Thêm
                     </button>
-                    <button
-                      onClick={() => setIsAddingDept(false)}
-                      className="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition-colors"
-                    >
+                    <button onClick={() => { setIsAddingDept(false); setNewDeptName(""); }} className="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition-colors">
                       Hủy
                     </button>
                   </div>
@@ -344,147 +516,93 @@ export default function DepartmentSwotForm({ department, onBack, onSave }) {
           </div>
         )}
 
-        {/* SWOT Overview Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
-          {blocks.map((block) => {
-            const Icon = block.icon;
-            const count = getTotalCount(block.key);
-            return (
-              <div key={block.key} className={`bg-white rounded-2xl border-2 ${block.border} p-5 shadow-sm hover:shadow-lg transition-all`}>
-                <div className="flex items-center justify-between">
-                  <div className={`p-2.5 bg-gradient-to-br ${block.color} rounded-xl shadow-md`}>
-                    <Icon className="w-5 h-5 text-white" />
-                  </div>
-                  <div className={`text-3xl font-bold ${block.textColor}`}>{count}</div>
-                </div>
-                <div className="mt-3">
-                  <h3 className="text-sm font-bold text-slate-900">{block.title}</h3>
-                  <p className="text-xs text-slate-500 font-medium mt-0.5">{block.subtitle}</p>
-                </div>
-              </div>
-            );
-          })}
+        {/* Phần Nhìn lại */}
+        <div className="mb-8">
+          <DepartmentReviewSection
+            disabled={isNew && (!selectedCompany || !selectedDept)}
+            value={reviewData}
+            onChange={setReviewData}
+          />
         </div>
 
-        {/* SWOT Matrix - Compact */}
+        {/* SWOT Matrix - HIỂN THỊ ITEM GỌN GÀNG, ĐẸP MẮT */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {blocks.map((block) => {
             const Icon = block.icon;
             return (
-              <div
-                key={block.key}
-                className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-lg transition-all"
-              >
-                {/* Block Header */}
+              <div key={block.key} className={`bg-white rounded-2xl border-2 ${block.border} p-6 shadow-sm hover:shadow-lg transition-all`}>
                 <div className="flex items-center gap-3 mb-5 pb-4 border-b border-slate-200">
-                  <div className={`p-2 bg-gradient-to-br ${block.color} rounded-lg shadow-md`}>
-                    <Icon className="w-4 h-4 text-white" />
+                  <div className={`p-2.5 bg-gradient-to-br ${block.color} rounded-xl shadow-md`}>
+                    <Icon className="w-5 h-5 text-white" />
                   </div>
-                  <div className="flex-1">
-                    <h2 className="text-base font-bold text-slate-900">{block.title}</h2>
-                    <p className="text-xs text-slate-500">{block.subtitle}</p>
-                  </div>
-                  <div className={`px-3 py-1 ${block.bg} ${block.textColor} rounded-lg text-sm font-bold`}>
-                    {getTotalCount(block.key)} items
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">{block.subtitle}</h2>
                   </div>
                 </div>
 
-                {/* Categories */}
                 <div className="space-y-4">
                   {categories.map((cat) => {
                     const CategoryIcon = cat.icon;
-                    const items = swotData[block.key][cat.name] || [];
-                    const inputKey = `${block.key}_${cat.name}`;
-                    
+                    const items = swotData[block.key]?.[cat.name] || [];
                     return (
-                      <div key={cat.name} className="border border-slate-200 rounded-xl p-4 hover:border-slate-300 transition-colors">
-                        <div className="flex items-center gap-2 mb-3">
-                          <CategoryIcon className="w-4 h-4 text-slate-600" />
-                          <h3 className="text-sm font-bold text-slate-800">{cat.name}</h3>
-                          <span className="text-xs text-slate-500">({items.length})</span>
-                        </div>
-
-                        {/* Items List */}
-                        {items.length > 0 && (
-                          <ul className="space-y-2 mb-3">
-                            {items.map((item, i) => (
-                              <li key={i}>
-                                {editingItem?.type === block.key && editingItem?.cat === cat.name && editingItem?.index === i ? (
-                                  <div className="flex items-center gap-2">
-                                    <input
-                                      type="text"
-                                      value={editingItem.value}
-                                      onChange={(e) => setEditingItem({ ...editingItem, value: e.target.value })}
-                                      onKeyPress={(e) => e.key === 'Enter' && handleUpdateItem()}
-                                      className="flex-1 border border-blue-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                      autoFocus
-                                    />
-                                    <button
-                                      onClick={handleUpdateItem}
-                                      className="p-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-                                    >
-                                      <Check className="w-4 h-4" />
-                                    </button>
-                                    <button
-                                      onClick={() => setEditingItem(null)}
-                                      className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors"
-                                    >
-                                      <X className="w-4 h-4" />
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <div className="group flex items-start gap-2 bg-slate-50 rounded-lg p-2.5 hover:bg-slate-100 transition-colors">
-                                    <span className="flex-1 text-sm text-slate-700">{item}</span>
-                                    <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 transition-opacity">
-                                      <button
-                                        onClick={() => setEditingItem({ type: block.key, cat: cat.name, index: i, value: item })}
-                                        className="p-1 hover:bg-blue-100 text-blue-600 rounded transition-colors"
-                                        title="Sửa"
-                                      >
-                                        <Edit3 className="w-3.5 h-3.5" />
-                                      </button>
-                                      <button
-                                        onClick={() => handleRemove(block.key, cat.name, i)}
-                                        className="p-1 hover:bg-red-100 text-red-600 rounded transition-colors"
-                                        title="Xóa"
-                                      >
-                                        <X className="w-3.5 h-3.5" />
-                                      </button>
-                                    </div>
-                                  </div>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-
-                        {/* Add New Item */}
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            placeholder="Nhập nội dung mới..."
-                            value={newItemInput[inputKey] || ""}
-                            onChange={(e) => setNewItemInput({ ...newItemInput, [inputKey]: e.target.value })}
-                            onKeyPress={(e) => e.key === 'Enter' && handleAddItem(block.key, cat.name)}
-                            disabled={isNew && (!selectedCompany || !selectedDept)}
-                            className={`flex-1 border rounded-lg px-3 py-2 text-sm transition-all ${
-                              isNew && (!selectedCompany || !selectedDept)
-                                ? "bg-slate-100 text-slate-400 cursor-not-allowed border-slate-200"
-                                : "border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 hover:border-slate-300"
-                            }`}
-                          />
+                      <div key={cat.name} className="bg-white rounded-xl p-4 border border-slate-200 hover:border-slate-300 transition-all">
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <div className={`p-1.5 bg-gradient-to-br ${block.color} rounded-lg`}>
+                                <CategoryIcon className="w-3.5 h-3.5 text-white" />
+                              </div>
+                              <h3 className="text-sm font-bold text-slate-800">{cat.name}</h3>
+                              <span className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full text-xs font-semibold">
+                                {items.length}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-500 ml-7">{cat.desc}</p>
+                          </div>
                           <button
-                            onClick={() => handleAddItem(block.key, cat.name)}
+                            onClick={() => handleAddSwot(block.key, cat.name)}
                             disabled={isNew && (!selectedCompany || !selectedDept)}
-                            className={`p-2 rounded-lg transition-colors ${
+                            className={`inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
                               isNew && (!selectedCompany || !selectedDept)
                                 ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                                : `${block.bg} ${block.textColor} hover:opacity-80`
+                                : `${block.bg} text-slate-700 hover:shadow-md border ${block.border}`
                             }`}
                           >
-                            <Plus className="w-4 h-4" />
+                            <Plus className="w-3.5 h-3.5" />
+                            Thêm
                           </button>
                         </div>
+
+                        <ul className="space-y-2 pl-7">
+                          {items.length === 0 ? (
+                            <li className="text-xs text-slate-400 italic py-2">Chưa có dữ liệu - nhấn "Thêm" để bắt đầu</li>
+                          ) : (
+                            items.map((item, i) => (
+                              <li
+                                key={i}
+                                className="group flex items-center gap-3 bg-slate-50 rounded-lg px-4 py-2.5 border border-slate-200 hover:bg-white hover:border-slate-300 hover:shadow-sm transition-all cursor-pointer"
+                                onClick={() => handleEditSwot(block.key, cat.name, i)}
+                              >
+                                <span className="flex-shrink-0 w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center">
+                                  {i + 1}
+                                </span>
+                                <span className="flex-1 text-sm text-slate-700 leading-snug line-clamp-2 group-hover:line-clamp-none transition-all">
+                                  {item}
+                                </span>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleRemoveSwot(block.key, cat.name, i);
+                                  }}
+                                  className="opacity-0 group-hover:opacity-100 flex-shrink-0 p-1.5 hover:bg-red-100 text-red-600 rounded-lg transition-all"
+                                  title="Xóa"
+                                >
+                                  <X className="w-4 h-4" />
+                                </button>
+                              </li>
+                            ))
+                          )}
+                        </ul>
                       </div>
                     );
                   })}

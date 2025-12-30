@@ -1,24 +1,21 @@
-import { useState } from "react";
+import { useState, useEffect } from "react"; // Thêm useEffect
 import CompanyCreatePage from "../components/CompanyCreatePage";
 import CompanyDetailPage from "../components/CompanyDetailPage";
 import { Search, Building2, Users, Target, TrendingUp, Plus, Eye, Trash2, Briefcase, Award, Activity, BarChart3 } from "lucide-react";
+
+const LOCAL_STORAGE_KEY = "company_overview_data";
 
 export default function CompanyOverviewPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [selectedCompany, setSelectedCompany] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [showDeleteModal, setShowDeleteModal] = useState(null);
 
-  const summary = {
-    strategies: 4,
-    goals: 12,
-    departments: 8,
-    completionRate: 72,
-  };
-
-  const [companies, setCompanies] = useState([
+  // Dữ liệu mẫu ban đầu (chỉ dùng nếu localStorage trống)
+  const defaultCompanies = [
     { 
       id: 1, 
-      name: "Công ty Cổ phần Công nghệ FPT", 
+      name: "Công ty Cổ phần Công nghệ 1", 
       employees: 1200, 
       departments: 12,
       strategies: 3,
@@ -27,7 +24,7 @@ export default function CompanyOverviewPage() {
     },
     { 
       id: 2, 
-      name: "Tập đoàn Vingroup", 
+      name: "Công ty Cổ phần Công nghệ 2", 
       employees: 850, 
       departments: 8,
       strategies: 5,
@@ -36,7 +33,7 @@ export default function CompanyOverviewPage() {
     },
     { 
       id: 3, 
-      name: "Công ty TNHH Viettel", 
+      name: "Công ty Cổ phần Công nghệ 3", 
       employees: 2100, 
       departments: 15,
       strategies: 4,
@@ -45,25 +42,51 @@ export default function CompanyOverviewPage() {
     },
     { 
       id: 4, 
-      name: "Ngân hàng TMCP Techcombank", 
+      name: "Công ty Cổ phần Công nghệ 4", 
       employees: 650, 
       departments: 10,
       strategies: 2,
       goals: 15,
       completion: 68
     },
-  ]);
+  ];
 
-  const [showDeleteModal, setShowDeleteModal] = useState(null);
+  // Lấy dữ liệu từ localStorage, nếu không có thì dùng dữ liệu mẫu
+  const [companies, setCompanies] = useState(() => {
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error("Lỗi parse localStorage:", e);
+      }
+    }
+    return defaultCompanies;
+  });
+
+  // Lưu vào localStorage mỗi khi companies thay đổi
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(companies));
+  }, [companies]);
+
+  // Tính toán summary dựa trên dữ liệu thực tế
+  const summary = {
+    strategies: companies.reduce((sum, c) => sum + c.strategies, 0),
+    goals: companies.reduce((sum, c) => sum + c.goals, 0),
+    departments: companies.reduce((sum, c) => sum + c.departments, 0),
+    completionRate: companies.length > 0
+      ? Math.round(companies.reduce((sum, c) => sum + c.completion, 0) / companies.length)
+      : 0,
+  };
 
   const handleAddCompany = (newCompany) => {
     const company = {
-      id: companies.length + 1,
-      ...newCompany,
+      id: Date.now(), // ID duy nhất
       departments: 0,
       strategies: 0,
       goals: 0,
-      completion: 0
+      completion: 0,
+      ...newCompany,
     };
     setCompanies((prev) => [...prev, company]);
     setShowCreate(false);
@@ -125,7 +148,7 @@ export default function CompanyOverviewPage() {
           </div>
         </div>
 
-        {/* KPI Cards */}
+        {/* KPI Cards - DỮ LIỆU THỰC TẾ TỪ LOCALSTORAGE */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
           <KpiCard 
             title="Chiến lược" 
@@ -153,7 +176,7 @@ export default function CompanyOverviewPage() {
             value={`${summary.completionRate}%`}
             icon={<TrendingUp className="w-6 h-6" />}
             color="amber"
-            description="+8% so tháng trước"
+            description="Trung bình các công ty"
           />
         </div>
 

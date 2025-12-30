@@ -1,64 +1,71 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import DepartmentForm from "../components/DepartmentForm";
 import DepartmentDetail from "../components/DepartmentDetail";
 import { 
   Building2, 
-  Users, 
   Plus, 
   Search, 
   Eye, 
   Edit2, 
   Trash2,
   Briefcase,
-  UserCircle,
-  Building
+  Building,
+  AlertTriangle
 } from "lucide-react";
 
+const LOCAL_STORAGE_KEY_COMPANIES = "department_companies";
+const LOCAL_STORAGE_KEY_DEPARTMENTS = "department_departments";
+
+// Dữ liệu mẫu tối giản: 2 công ty + 2 phòng ban (Nhân sự & Tài chính)
+const DEFAULT_COMPANIES = [
+  { id: 1, name: "Công ty Cổ phần chế biến thực phẩm Hoa Sen Việt" },
+  { id: 2, name: "Lê Mây" },
+];
+
+const DEFAULT_DEPARTMENTS = [
+  { id: 1, code: "HR", name: "Hành Chính Nhân Sự", companyId: 1 },
+  { id: 2, code: "FIN", name: "Tài chính", companyId: 2 },
+];
+
 export default function DepartmentListPage() {
-  const [mode, setMode] = useState("list"); // "list" | "form" | "detail"
+  const [mode, setMode] = useState("list");
   const [selectedDept, setSelectedDept] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [showDeleteModal, setShowDeleteModal] = useState(null);
+  const [showClearAllModal, setShowClearAllModal] = useState(false);
+  const [longPressTimer, setLongPressTimer] = useState(null);
 
-  const [companies] = useState([
-    { id: 1, name: "Công ty A" },
-    { id: 2, name: "Công ty B" },
-  ]);
+  const [companies, setCompanies] = useState([]);
+  const [departments, setDepartments] = useState([]);
 
-  const [departments, setDepartments] = useState([
-    {
-      id: 1,
-      code: "HR",
-      name: "Nhân sự",
-      head: "Nguyễn Văn A",
-      members: 12,
-      companyId: 1,
-    },
-    {
-      id: 2,
-      code: "IT",
-      name: "Công nghệ",
-      head: "Trần Văn B",
-      members: 18,
-      companyId: 2,
-    },
-    {
-      id: 3,
-      code: "SALE",
-      name: "Kinh doanh",
-      head: "Lê Văn C",
-      members: 25,
-      companyId: 1,
-    },
-    {
-      id: 4,
-      code: "MKT",
-      name: "Marketing",
-      head: "Phạm Thị D",
-      members: 15,
-      companyId: 1,
-    },
-  ]);
+  // Load từ localStorage, nếu trống thì dùng dữ liệu mẫu
+  useEffect(() => {
+    const savedCompanies = localStorage.getItem(LOCAL_STORAGE_KEY_COMPANIES);
+    const savedDepartments = localStorage.getItem(LOCAL_STORAGE_KEY_DEPARTMENTS);
+
+    if (savedCompanies && JSON.parse(savedCompanies).length > 0) {
+      setCompanies(JSON.parse(savedCompanies));
+    } else {
+      setCompanies(DEFAULT_COMPANIES);
+      localStorage.setItem(LOCAL_STORAGE_KEY_COMPANIES, JSON.stringify(DEFAULT_COMPANIES));
+    }
+
+    if (savedDepartments && JSON.parse(savedDepartments).length > 0) {
+      setDepartments(JSON.parse(savedDepartments));
+    } else {
+      setDepartments(DEFAULT_DEPARTMENTS);
+      localStorage.setItem(LOCAL_STORAGE_KEY_DEPARTMENTS, JSON.stringify(DEFAULT_DEPARTMENTS));
+    }
+  }, []);
+
+  // Đồng bộ tự động khi thay đổi
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_KEY_COMPANIES, JSON.stringify(companies));
+  }, [companies]);
+
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_KEY_DEPARTMENTS, JSON.stringify(departments));
+  }, [departments]);
 
   const handleAdd = (newDept) => {
     const dept = { id: Date.now(), ...newDept };
@@ -79,26 +86,44 @@ export default function DepartmentListPage() {
     setShowDeleteModal(null);
   };
 
-  // Get company name by ID
+  // Khôi phục dữ liệu mẫu (bền vững sau refresh)
+  const handleClearAllData = () => {
+    localStorage.setItem(LOCAL_STORAGE_KEY_COMPANIES, JSON.stringify(DEFAULT_COMPANIES));
+    localStorage.setItem(LOCAL_STORAGE_KEY_DEPARTMENTS, JSON.stringify(DEFAULT_DEPARTMENTS));
+
+    setCompanies(DEFAULT_COMPANIES);
+    setDepartments(DEFAULT_DEPARTMENTS);
+
+    setShowClearAllModal(false);
+    alert("Đã khôi phục dữ liệu mẫu (Nhân sự & Tài chính) thành công! 🎉");
+  };
+
   const getCompanyName = (companyId) => {
     return companies.find(c => c.id === companyId)?.name || "N/A";
   };
 
-  // Filter departments
   const filteredDepartments = departments.filter((d) =>
     d.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    d.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    d.head.toLowerCase().includes(searchTerm.toLowerCase())
+    d.code.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Calculate summary stats
   const summary = {
     total: departments.length,
-    totalMembers: departments.reduce((sum, d) => sum + d.members, 0),
     companies: [...new Set(departments.map(d => d.companyId))].length
   };
 
-  // Hiển thị form thêm hoặc sửa
+  const handleMouseDown = () => {
+    const timer = setTimeout(() => setShowClearAllModal(true), 3000);
+    setLongPressTimer(timer);
+  };
+
+  const handleMouseUp = () => {
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+      setLongPressTimer(null);
+    }
+  };
+
   if (mode === "form") {
     return (
       <DepartmentForm
@@ -113,11 +138,11 @@ export default function DepartmentListPage() {
     );
   }
 
-  // Hiển thị chi tiết
   if (mode === "detail" && selectedDept) {
     return (
       <DepartmentDetail
         department={selectedDept}
+        companyName={getCompanyName(selectedDept.companyId)}
         onBack={() => {
           setMode("list");
           setSelectedDept(null);
@@ -126,7 +151,6 @@ export default function DepartmentListPage() {
     );
   }
 
-  // === Hiển thị danh sách ===
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -143,47 +167,49 @@ export default function DepartmentListPage() {
                 </h1>
               </div>
               <p className="text-slate-600 ml-12">
-                Quản lý thông tin và cơ cấu tổ chức phòng ban
+                Quản lý thông tin và cơ cấu tổ chức phòng ban (dữ liệu lưu localStorage)
               </p>
             </div>
-            <button
-              onClick={() => {
-                setSelectedDept(null);
-                setMode("form");
-              }}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40 transition-all duration-200"
-            >
-              <Plus className="w-5 h-5" />
-              Thêm phòng ban
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => {
+                  setSelectedDept(null);
+                  setMode("form");
+                }}
+                onMouseDown={handleMouseDown}
+                onMouseUp={handleMouseUp}
+                onMouseLeave={handleMouseUp}
+                onTouchStart={handleMouseDown}
+                onTouchEnd={handleMouseUp}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40 transition-all duration-200"
+              >
+                <Plus className="w-5 h-5" />
+                Thêm phòng ban
+              </button>
+              {showClearAllModal && (
+                <button
+                  onClick={handleClearAllData}
+                  className="px-4 py-3 bg-red-600 hover:bg-red-700 text-white font-medium rounded-xl shadow-lg shadow-red-500/30 transition-all flex items-center gap-2"
+                >
+                  <AlertTriangle className="w-5 h-5" />
+                  Khôi phục dữ liệu mẫu
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-lg hover:border-blue-200 transition-all duration-300 group">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-6">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-lg hover:border-purple-200 transition-all duration-300 group">
             <div className="flex items-center justify-between mb-4">
-              <div className="p-2.5 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-md text-white group-hover:scale-110 transition-transform duration-200">
+              <div className="p-2.5 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-md text-white group-hover:scale-110 transition-transform duration-200">
                 <Briefcase className="w-5 h-5" />
               </div>
             </div>
             <div className="space-y-1">
               <div className="text-3xl font-bold text-slate-900">{summary.total}</div>
               <p className="text-sm font-medium text-slate-600">Tổng phòng ban</p>
-              <p className="text-xs font-medium text-blue-600">Đang hoạt động</p>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-lg hover:border-blue-200 transition-all duration-300 group">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-2.5 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-md text-white group-hover:scale-110 transition-transform duration-200">
-                <Users className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="space-y-1">
-              <div className="text-3xl font-bold text-slate-900">{summary.totalMembers}</div>
-              <p className="text-sm font-medium text-slate-600">Tổng nhân sự</p>
-              <p className="text-xs font-medium text-blue-600">Trên toàn bộ phòng ban</p>
             </div>
           </div>
 
@@ -196,7 +222,6 @@ export default function DepartmentListPage() {
             <div className="space-y-1">
               <div className="text-3xl font-bold text-slate-900">{summary.companies}</div>
               <p className="text-sm font-medium text-slate-600">Công ty liên kết</p>
-              <p className="text-xs font-medium text-blue-600">Đang quản lý</p>
             </div>
           </div>
         </div>
@@ -207,7 +232,7 @@ export default function DepartmentListPage() {
             <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              placeholder="Tìm kiếm phòng ban theo tên, mã, hoặc trưởng phòng..."
+              placeholder="Tìm kiếm phòng ban theo tên hoặc mã..."
               className="w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm hover:shadow-md transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -221,51 +246,32 @@ export default function DepartmentListPage() {
             <table className="w-full">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
-                  <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
-                    Mã
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
-                    Tên phòng ban
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
-                    Thuộc công ty
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
-                    Trưởng phòng
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
-                    Nhân sự
-                  </th>
-                  <th className="px-6 py-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">
-                    Hành động
-                  </th>
+                  <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Mã</th>
+                  <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Tên phòng ban</th>
+                  <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Thuộc công ty</th>
+                  <th className="px-6 py-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Hành động</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredDepartments.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="px-6 py-12 text-center">
+                    <td colSpan="4" className="px-6 py-12 text-center">
                       <div className="inline-flex p-4 bg-slate-100 rounded-2xl mb-3">
                         <Briefcase className="w-8 h-8 text-slate-400" />
                       </div>
                       <p className="text-slate-600 font-medium">Không tìm thấy phòng ban</p>
-                      <p className="text-slate-500 text-sm mt-1">Thử tìm kiếm với từ khóa khác</p>
+                      <p className="text-slate-500 text-sm mt-1">Thử tìm kiếm với từ khóa khác hoặc thêm mới</p>
                     </td>
                   </tr>
                 ) : (
                   filteredDepartments.map((dept) => (
-                    <tr
-                      key={dept.id}
-                      className="hover:bg-slate-50 transition-colors group"
-                    >
+                    <tr key={dept.id} className="hover:bg-slate-50 transition-colors group">
                       <td className="px-6 py-4">
                         <div className="inline-flex px-2.5 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-bold">
                           {dept.code}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="font-semibold text-slate-900">{dept.name}</div>
-                      </td>
+                      <td className="px-6 py-4 font-semibold text-slate-900">{dept.name}</td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2 text-slate-700">
                           <Building className="w-4 h-4 text-slate-400" />
@@ -273,46 +279,27 @@ export default function DepartmentListPage() {
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <div className="flex items-center gap-2 text-slate-700">
-                          <UserCircle className="w-4 h-4 text-slate-400" />
-                          <span className="text-sm">{dept.head}</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          <Users className="w-4 h-4 text-slate-400" />
-                          <span className="text-sm font-semibold text-slate-900">{dept.members}</span>
-                          <span className="text-xs text-slate-500">người</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
                           <button
-                            onClick={() => {
-                              setSelectedDept(dept);
-                              setMode("detail");
-                            }}
-                            className="p-2 hover:bg-blue-50 text-blue-600 rounded-lg transition-colors group/view"
+                            onClick={() => { setSelectedDept(dept); setMode("detail"); }}
+                            className="p-2 hover:bg-blue-50 text-blue-600 rounded-lg transition-colors"
                             title="Xem chi tiết"
                           >
-                            <Eye className="w-4 h-4 group-hover/view:scale-110 transition-transform" />
+                            <Eye className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => {
-                              setSelectedDept(dept);
-                              setMode("form");
-                            }}
-                            className="p-2 hover:bg-blue-50 text-blue-600 rounded-lg transition-colors group/edit"
+                            onClick={() => { setSelectedDept(dept); setMode("form"); }}
+                            className="p-2 hover:bg-blue-50 text-blue-600 rounded-lg transition-colors"
                             title="Chỉnh sửa"
                           >
-                            <Edit2 className="w-4 h-4 group-hover/edit:scale-110 transition-transform" />
+                            <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => setShowDeleteModal(dept.id)}
-                            className="p-2 hover:bg-red-50 text-red-600 rounded-lg transition-colors group/delete"
+                            className="p-2 hover:bg-red-50 text-red-600 rounded-lg transition-colors"
                             title="Xóa"
                           >
-                            <Trash2 className="w-4 h-4 group-hover/delete:scale-110 transition-transform" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </td>
@@ -324,7 +311,7 @@ export default function DepartmentListPage() {
           </div>
         </div>
 
-        {/* Delete Modal */}
+        {/* Modal xóa */}
         {showDeleteModal && (
           <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-2xl p-8 max-w-md w-full shadow-2xl">
@@ -334,7 +321,7 @@ export default function DepartmentListPage() {
               <h3 className="text-2xl font-bold text-slate-900 text-center mb-3">
                 Xác nhận xóa phòng ban
               </h3>
-              <p className="text-slate-600 text-center mb-8 leading-relaxed">
+              <p className="text-slate-600 text-center mb-8">
                 Bạn có chắc chắn muốn xóa phòng ban này không? Hành động này không thể hoàn tác.
               </p>
               <div className="flex gap-3">

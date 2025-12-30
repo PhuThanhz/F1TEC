@@ -1,31 +1,52 @@
-import { useState } from "react";
+import { useState, useEffect } from "react"; // Thêm useEffect
 import CompanyStrategyForm from "../components/CompanyStrategyForm";
-import { Target, Plus, Edit2, Trash2, Users, Activity, TrendingUp, CheckCircle, Clock, FileText } from "lucide-react";
+import { Target, Plus, Edit2, Trash2, Users, Activity, FileText } from "lucide-react";
+
+const LOCAL_STORAGE_KEY = "company_strategies";
 
 export default function CompanyStrategyPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingStrategy, setEditingStrategy] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(null);
-  const [strategies, setStrategies] = useState([
+
+  // Dữ liệu mẫu ban đầu
+  const defaultStrategies = [
     { id: "cs1", title: "Chuyển đổi số toàn công ty", owner: "Ban điều hành", status: "Active", goals: 8, completion: 75 },
     { id: "cs2", title: "Tăng trưởng thị trường quốc tế", owner: "Phòng Kinh doanh", status: "Draft", goals: 5, completion: 45 },
     { id: "cs3", title: "Nâng cao trải nghiệm khách hàng", owner: "Phòng Dịch vụ", status: "Active", goals: 6, completion: 88 },
     { id: "cs4", title: "Tối ưu hóa quy trình vận hành", owner: "Phòng Vận hành", status: "Paused", goals: 4, completion: 60 },
-  ]);
+  ];
 
+  // Lấy dữ liệu từ localStorage, nếu không có thì dùng mẫu
+  const [strategies, setStrategies] = useState(() => {
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error("Lỗi parse localStorage:", e);
+      }
+    }
+    return defaultStrategies;
+  });
+
+  // Lưu vào localStorage mỗi khi strategies thay đổi
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(strategies));
+  }, [strategies]);
+
+  // Tính toán summary theo dữ liệu thực tế
   const summary = {
     total: strategies.length,
     active: strategies.filter(s => s.status === "Active").length,
-    draft: strategies.filter(s => s.status === "Draft").length,
-    avgCompletion: Math.round(strategies.reduce((acc, s) => acc + (s.completion || 0), 0) / strategies.length)
   };
 
   const addStrategy = (data) => {
     const newStrategy = { 
       id: Date.now().toString(), 
-      ...data,
       goals: 0,
-      completion: 0
+      completion: 0,
+      ...data,
     };
     setStrategies((prev) => [newStrategy, ...prev]);
     setShowForm(false);
@@ -91,13 +112,13 @@ export default function CompanyStrategyPage() {
           </div>
         </div>
 
-        {/* KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+        {/* KPI Cards - DỮ LIỆU THỰC TẾ */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-8">
           <KpiCard 
             title="Tổng chiến lược" 
             value={summary.total} 
             icon={<FileText className="w-6 h-6" />}
-            color="blue"
+            color="purple"
             description="Đang quản lý"
           />
           <KpiCard 
@@ -106,20 +127,6 @@ export default function CompanyStrategyPage() {
             icon={<Activity className="w-6 h-6" />}
             color="emerald"
             description="Active strategies"
-          />
-          <KpiCard 
-            title="Nháp" 
-            value={summary.draft} 
-            icon={<Clock className="w-6 h-6" />}
-            color="amber"
-            description="Chưa triển khai"
-          />
-          <KpiCard
-            title="Hoàn thành TB"
-            value={`${summary.avgCompletion}%`}
-            icon={<TrendingUp className="w-6 h-6" />}
-            color="violet"
-            description="Trung bình"
           />
         </div>
 
@@ -151,12 +158,6 @@ export default function CompanyStrategyPage() {
                     <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
                       Người phụ trách
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                      Trạng thái
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                      Tiến độ
-                    </th>
                     <th className="px-6 py-4 text-right text-xs font-semibold text-slate-600 uppercase tracking-wider">
                       Hành động
                     </th>
@@ -175,7 +176,7 @@ export default function CompanyStrategyPage() {
                               {strategy.title}
                             </div>
                             <div className="text-xs text-slate-500 mt-0.5">
-                              {strategy.goals || 0} mục tiêu
+                              {strategy.goals || 0} mục tiêu • {strategy.completion || 0}% hoàn thành
                             </div>
                           </div>
                         </div>
@@ -184,28 +185,6 @@ export default function CompanyStrategyPage() {
                         <div className="flex items-center gap-2">
                           <Users className="w-4 h-4 text-slate-400" />
                           <span className="text-sm text-slate-700">{strategy.owner}</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <StatusBadge status={strategy.status} />
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="flex-1">
-                            <div className="relative h-2 bg-slate-100 rounded-full overflow-hidden">
-                              <div 
-                                className={`absolute inset-y-0 left-0 rounded-full transition-all ${
-                                  (strategy.completion || 0) >= 80 ? 'bg-gradient-to-r from-emerald-500 to-emerald-600' :
-                                  (strategy.completion || 0) >= 60 ? 'bg-gradient-to-r from-blue-500 to-blue-600' :
-                                  'bg-gradient-to-r from-amber-500 to-amber-600'
-                                }`}
-                                style={{ width: `${strategy.completion || 0}%` }}
-                              />
-                            </div>
-                          </div>
-                          <span className="text-sm font-semibold text-slate-900 min-w-[3rem] text-right">
-                            {strategy.completion || 0}%
-                          </span>
                         </div>
                       </td>
                       <td className="px-6 py-4">
@@ -279,9 +258,9 @@ function KpiCard({ title, value, icon, color, description }) {
       icon: "bg-gradient-to-br from-emerald-500 to-emerald-600",
       text: "text-emerald-600"
     },
-    violet: {
-      icon: "bg-gradient-to-br from-violet-500 to-violet-600",
-      text: "text-violet-600"
+    purple: {
+      icon: "bg-gradient-to-br from-purple-500 to-purple-600",
+      text: "text-purple-600"
     },
     amber: {
       icon: "bg-gradient-to-br from-amber-500 to-amber-600",
@@ -289,7 +268,7 @@ function KpiCard({ title, value, icon, color, description }) {
     }
   };
 
-  const style = colorStyles[color];
+  const style = colorStyles[color] || colorStyles.blue;
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-lg transition-all duration-200 group">
@@ -304,26 +283,5 @@ function KpiCard({ title, value, icon, color, description }) {
         <p className={`text-xs font-medium ${style.text}`}>{description}</p>
       </div>
     </div>
-  );
-}
-
-function StatusBadge({ status }) {
-  const styles = {
-    Active: "bg-emerald-100 text-emerald-700 border-emerald-200",
-    Draft: "bg-slate-100 text-slate-700 border-slate-200",
-    Paused: "bg-amber-100 text-amber-700 border-amber-200"
-  };
-
-  const icons = {
-    Active: <CheckCircle className="w-3.5 h-3.5" />,
-    Draft: <FileText className="w-3.5 h-3.5" />,
-    Paused: <Clock className="w-3.5 h-3.5" />
-  };
-
-  return (
-    <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border ${styles[status]}`}>
-      {icons[status]}
-      {status}
-    </span>
   );
 }

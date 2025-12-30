@@ -1,14 +1,18 @@
-import { useState } from "react";
+import { useState, useEffect } from "react"; // Thêm useEffect
 import CompanyGoalsForm from "../components/CompanyGoalsForm";
 import CompanyGoalDetail from "../components/CompanyGoalDetail";
-import { Award, Plus, Eye, Edit2, Trash2, Target, TrendingUp, CheckCircle, Clock, AlertCircle, Loader } from "lucide-react";
+import { Award, Plus, Eye, Edit2, Trash2, Target, CheckCircle } from "lucide-react";
+
+const LOCAL_STORAGE_KEY = "company_goals";
 
 export default function CompanyGoalsPage() {
   const [showForm, setShowForm] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState(null);
   const [editingGoal, setEditingGoal] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(null);
-  const [goals, setGoals] = useState([
+
+  // Dữ liệu mẫu ban đầu
+  const defaultGoals = [
     {
       id: "cg1",
       title: "Tăng hiệu quả vận hành",
@@ -41,20 +45,37 @@ export default function CompanyGoalsPage() {
       status: "Blocked",
       progress: 20,
     },
-  ]);
+  ];
 
+  // Lấy dữ liệu từ localStorage, nếu không có thì dùng mẫu
+  const [goals, setGoals] = useState(() => {
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error("Lỗi parse localStorage:", e);
+      }
+    }
+    return defaultGoals;
+  });
+
+  // Lưu vào localStorage mỗi khi goals thay đổi
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(goals));
+  }, [goals]);
+
+  // Tính toán summary theo dữ liệu thực tế
   const summary = {
     total: goals.length,
     done: goals.filter(g => g.status === "Done").length,
-    inProgress: goals.filter(g => g.status === "In progress").length,
-    blocked: goals.filter(g => g.status === "Blocked").length
   };
 
   const addGoal = (newGoal) => {
     const goal = {
       id: Date.now().toString(),
-      ...newGoal,
       progress: 0,
+      ...newGoal,
     };
     setGoals((prev) => [goal, ...prev]);
     setShowForm(false);
@@ -129,13 +150,13 @@ export default function CompanyGoalsPage() {
           </div>
         </div>
 
-        {/* KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+        {/* KPI Cards - DỮ LIỆU THỰC TẾ */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-8">
           <KpiCard 
             title="Tổng mục tiêu" 
             value={summary.total} 
             icon={<Award className="w-6 h-6" />}
-            color="blue"
+            color="purple"
             description="Đang quản lý"
           />
           <KpiCard 
@@ -144,20 +165,6 @@ export default function CompanyGoalsPage() {
             icon={<CheckCircle className="w-6 h-6" />}
             color="emerald"
             description="Done goals"
-          />
-          <KpiCard 
-            title="Đang thực hiện" 
-            value={summary.inProgress} 
-            icon={<Loader className="w-6 h-6" />}
-            color="amber"
-            description="In progress"
-          />
-          <KpiCard
-            title="Bị chặn"
-            value={summary.blocked}
-            icon={<AlertCircle className="w-6 h-6" />}
-            color="red"
-            description="Cần xử lý"
           />
         </div>
 
@@ -192,9 +199,6 @@ export default function CompanyGoalsPage() {
                     <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
                       Chiến lược
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                      Trạng thái
-                    </th>
                     <th className="px-6 py-4 text-right text-xs font-semibold text-slate-600 uppercase tracking-wider">
                       Hành động
                     </th>
@@ -208,8 +212,13 @@ export default function CompanyGoalsPage() {
                           <div className="p-2 bg-blue-100 rounded-lg">
                             <Award className="w-4 h-4 text-blue-600" />
                           </div>
-                          <div className="text-sm font-semibold text-slate-900">
-                            {goal.title}
+                          <div>
+                            <div className="text-sm font-semibold text-slate-900">
+                              {goal.title}
+                            </div>
+                            <div className="text-xs text-slate-500 mt-0.5">
+                              Tiến độ: {goal.progress || 0}%
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -221,9 +230,6 @@ export default function CompanyGoalsPage() {
                       </td>
                       <td className="px-6 py-4">
                         <span className="text-sm text-slate-700">{goal.strategy}</span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <StatusBadge status={goal.status} />
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
@@ -303,9 +309,9 @@ function KpiCard({ title, value, icon, color, description }) {
       icon: "bg-gradient-to-br from-emerald-500 to-emerald-600",
       text: "text-emerald-600"
     },
-    violet: {
-      icon: "bg-gradient-to-br from-violet-500 to-violet-600",
-      text: "text-violet-600"
+    purple: {
+      icon: "bg-gradient-to-br from-purple-500 to-purple-600",
+      text: "text-purple-600"
     },
     amber: {
       icon: "bg-gradient-to-br from-amber-500 to-amber-600",
@@ -317,7 +323,7 @@ function KpiCard({ title, value, icon, color, description }) {
     }
   };
 
-  const style = colorStyles[color];
+  const style = colorStyles[color] || colorStyles.blue;
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-lg transition-all duration-200 group">
@@ -332,28 +338,5 @@ function KpiCard({ title, value, icon, color, description }) {
         <p className={`text-xs font-medium ${style.text}`}>{description}</p>
       </div>
     </div>
-  );
-}
-
-function StatusBadge({ status }) {
-  const styles = {
-    "Done": "bg-emerald-100 text-emerald-700 border-emerald-200",
-    "In progress": "bg-blue-100 text-blue-700 border-blue-200",
-    "Blocked": "bg-red-100 text-red-700 border-red-200",
-    "Not started": "bg-slate-100 text-slate-700 border-slate-200"
-  };
-
-  const icons = {
-    "Done": <CheckCircle className="w-3.5 h-3.5" />,
-    "In progress": <Loader className="w-3.5 h-3.5" />,
-    "Blocked": <AlertCircle className="w-3.5 h-3.5" />,
-    "Not started": <Clock className="w-3.5 h-3.5" />
-  };
-
-  return (
-    <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border ${styles[status]}`}>
-      {icons[status]}
-      {status}
-    </span>
   );
 }

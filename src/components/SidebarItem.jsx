@@ -2,9 +2,9 @@ import { Link, useLocation } from "react-router-dom";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 
 /**
- * SidebarItem component - multi-level, clean active logic
- * - Fix: Chỉ highlight submenu đang active (không double highlight)
- * - Giữ hiệu ứng mở parent khi submenu được chọn
+ * SidebarItem component - Racing Theme
+ * - Multi-level menu với racing style
+ * - Highlight màu vàng đỏ thay vì xanh dương
  */
 const SidebarItem = ({
   item,
@@ -20,7 +20,7 @@ const SidebarItem = ({
   const currentPath = location.pathname.toLowerCase();
 
   // ============================
-  // ✅ Active logic (đã fix)
+  // ✅ Active logic
   // ============================
   const isItemActive = (() => {
     const checkSubmenusActive = (submenus) => {
@@ -39,11 +39,9 @@ const SidebarItem = ({
       const isSubmenuActive = checkSubmenusActive(item.submenus);
       const isParentActive =
         item.path && currentPath === item.path.toLowerCase();
-      // ✅ Chỉ highlight cha nếu chính nó active, không phải con
       return isParentActive || isSubmenuActive || isMenuOpen;
     }
 
-    // Menu không có submenu
     return item.path && currentPath === item.path.toLowerCase();
   })();
 
@@ -86,9 +84,9 @@ const SidebarItem = ({
 
   const activeClasses = isItemActive
     ? hasSubmenus && !item.submenus.some((sub) => currentPath === sub.path?.toLowerCase())
-      ? "bg-blue-50/40 text-blue-700 font-semibold shadow-sm border-l-4 border-blue-400"
-      : "bg-gradient-to-r from-blue-50 via-cyan-50/50 to-blue-50/30 text-blue-700 shadow-sm border-l-4 border-blue-500"
-    : "text-gray-600 hover:bg-blue-50/30 hover:text-blue-700 hover:shadow-sm";
+      ? "bg-yellow-500/10 text-yellow-400 font-semibold shadow-sm border-l-4 border-yellow-500"
+      : "bg-gradient-to-r from-yellow-500/20 via-red-500/10 to-yellow-500/10 text-yellow-300 shadow-sm border-l-4 border-yellow-500"
+    : "text-gray-300 hover:bg-white/5 hover:text-yellow-400 hover:shadow-sm";
 
   // ============================
   // 🔽 Render: menu có submenu
@@ -98,12 +96,12 @@ const SidebarItem = ({
       <div className={`${getIndentClass()} group relative`}>
         <button
           onClick={handleToggleMenu}
-          className={`${baseClasses} ${activeClasses} relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white`}
+          className={`${baseClasses} ${activeClasses} relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900`}
           aria-expanded={isMenuOpen}
           aria-haspopup="true"
         >
-          {/* Hover overlay */}
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-50/30 to-transparent group-hover:opacity-100 opacity-0 transition-opacity duration-200 rounded-xl pointer-events-none" />
+          {/* Hover overlay - Racing style */}
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-yellow-500/10 to-transparent group-hover:opacity-100 opacity-0 transition-opacity duration-200 rounded-xl pointer-events-none" />
 
           {/* Icon (level 1) */}
           {item.icon && level === 1 && (
@@ -113,8 +111,8 @@ const SidebarItem = ({
                   isCollapsed ? "" : "mr-3"
                 } ${
                   isItemActive
-                    ? "text-blue-600"
-                    : "text-gray-400 group-hover:text-blue-500"
+                    ? "text-yellow-400"
+                    : "text-gray-400 group-hover:text-yellow-400"
                 }`}
               />
             </div>
@@ -131,16 +129,16 @@ const SidebarItem = ({
                   isMenuOpen ? "rotate-180" : ""
                 } ${
                   isItemActive
-                    ? "text-blue-600"
-                    : "text-gray-400 group-hover:text-blue-500"
+                    ? "text-yellow-400"
+                    : "text-gray-400 group-hover:text-yellow-400"
                 }`}
               />
             </>
           )}
 
-          {/* Thanh viền trái khi active */}
+          {/* Thanh viền trái khi active - Racing colors */}
           {isItemActive && (
-            <div className="absolute -left-1 top-0 bottom-0 w-1 bg-gradient-to-b from-blue-500 via-cyan-500 to-blue-600 rounded-r-full shadow-sm" />
+            <div className="absolute -left-1 top-0 bottom-0 w-1 bg-gradient-to-b from-yellow-400 via-red-500 to-yellow-500 rounded-r-full shadow-sm" />
           )}
         </button>
 
@@ -155,7 +153,7 @@ const SidebarItem = ({
             role="menu"
             aria-labelledby={`${item.name}-button`}
           >
-            <div className="mt-1.5 space-y-1 border-l-2 border-blue-100/40 ml-2 pl-3">
+            <div className="mt-1.5 space-y-1 border-l-2 border-yellow-500/20 ml-2 pl-3">
               {item.submenus.map((sub) => (
                 <SidebarItem
                   key={sub.name}
@@ -182,10 +180,10 @@ const SidebarItem = ({
       <Link
         to={item.path}
         onClick={onNavigate}
-        className={`${baseClasses} ${activeClasses} relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white`}
+        className={`${baseClasses} ${activeClasses} relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900`}
       >
-        {/* Hover overlay */}
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-50/30 to-transparent group-hover:opacity-100 opacity-0 transition-opacity duration-200 rounded-xl pointer-events-none" />
+        {/* Hover overlay - Racing style */}
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-yellow-500/10 to-transparent group-hover:opacity-100 opacity-0 transition-opacity duration-200 rounded-xl pointer-events-none" />
 
         {/* Icon */}
         {item.icon && level === 1 && (
@@ -195,8 +193,8 @@ const SidebarItem = ({
                 isCollapsed ? "" : "mr-3"
               } ${
                 isItemActive
-                  ? "text-blue-600"
-                  : "text-gray-400 group-hover:text-blue-500"
+                  ? "text-yellow-400"
+                  : "text-gray-400 group-hover:text-yellow-400"
               }`}
             />
           </div>
@@ -209,28 +207,28 @@ const SidebarItem = ({
           </span>
         )}
 
-        {/* Badge */}
+        {/* Badge - Racing colors */}
         {!isCollapsed && item.badge && (
           <span
             className={`relative z-10 ml-2 px-2 py-1 text-xs font-medium rounded-full shadow-sm ${
               item.badge.color === "success"
-                ? "bg-green-50 text-green-700 border border-green-200"
+                ? "bg-green-500/20 text-green-400 border border-green-500/30"
                 : item.badge.color === "warning"
-                ? "bg-amber-50 text-amber-700 border border-amber-200"
+                ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
                 : item.badge.color === "error"
-                ? "bg-red-50 text-red-700 border border-red-200"
-                : "bg-blue-50 text-blue-700 border border-blue-200"
+                ? "bg-red-500/20 text-red-400 border border-red-500/30"
+                : "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
             }`}
           >
             {item.badge.text}
           </span>
         )}
 
-        {/* Active indicators */}
+        {/* Active indicators - Racing colors */}
         {isItemActive && (
           <>
-            <div className="absolute -left-1 top-0 bottom-0 w-1 bg-gradient-to-b from-blue-500 via-cyan-500 to-blue-600 rounded-r-full shadow-sm" />
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-50/40 via-cyan-50/20 to-transparent rounded-xl" />
+            <div className="absolute -left-1 top-0 bottom-0 w-1 bg-gradient-to-b from-yellow-400 via-red-500 to-yellow-500 rounded-r-full shadow-sm" />
+            <div className="absolute inset-0 bg-gradient-to-r from-yellow-500/10 via-red-500/5 to-transparent rounded-xl" />
           </>
         )}
       </Link>

@@ -1,7 +1,6 @@
 import {
   HomeIcon,
   BuildingOffice2Icon,
-  LightBulbIcon,
   UserGroupIcon,
   DocumentChartBarIcon,
   Cog6ToothIcon,
@@ -17,82 +16,62 @@ export const adminMenu = [
     submenus: [],
   },
 
-  // ================== COMPANY ==================
+  // ================== SYSTEM OVERVIEW ==================
   {
-    name: "Công ty",
+    name: "Toàn hệ thống",
     icon: BuildingOffice2Icon,
     path: "/company/overview",
     submenus: [
       {
-        name: "Tổng quan công ty",
+        name: "Tổng quan vận hành",
         path: "/company/overview",
       },
       {
-        name: "Chiến lược công ty",
+        name: "Danh sách nhà hàng",
         path: "/company/strategy",
       },
       {
-        name: "Mục tiêu công ty",
+        name: "Chỉ tiêu & ngưỡng điểm",
         path: "/company/goals",
       },
     ],
   },
 
-  // ================== DEPARTMENTS ==================
+  // ================== UNITS / STORES ==================
   {
-    name: "Phòng ban",
+    name: "Đơn vị vận hành",
     icon: UserGroupIcon,
     path: "/department/list",
     submenus: [
       {
-        name: "Danh sách phòng ban",
-        path: "/department/list",
-      },
-
-      {
-        name: "Phân tích & Chiến lược",
+        name: "Phân tích đơn vị",
         path: "/department/analysis/swot",
         submenus: [
           {
-            name: "SWOT phòng ban",
+            name: "Đánh giá tổng hợp",
             path: "/department/analysis/swot",
           },
           {
-            name: "Chiến lược phòng ban",
+            name: "Kế hoạch cải thiện",
+            path: "/department/analysis/development-plan",
+          },
+          {
+            name: "Mô hình vận hành",
             path: "/department/analysis/strategy",
-          },
-          {
-            name: "Mục tiêu phòng ban",
-            path: "/department/analysis/goals",
-          },
-        ],
-      },
-
-      {
-        name: "Nhân sự phòng ban",
-        path: "/department/people/members",
-        submenus: [
-          {
-            name: "Danh sách nhân viên",
-            path: "/department/people/members",
-          },
-          {
-            name: "Mục tiêu cá nhân",
-            path: "/department/people/personal-goals",
           },
         ],
       },
     ],
   },
 
-  // ================== REPORTS ==================
+  // ================== REPORTS & RANKING ==================
   {
-    name: "Báo cáo",
+    name: "Phân tích & xếp hạng",
     icon: DocumentChartBarIcon,
     path: "/reports/overview",
     submenus: [
       {
-        name: "Tổng quan báo cáo",
+        name: "Tổng quan thành tích",
         path: "/reports/overview",
       },
       {
@@ -100,36 +79,44 @@ export const adminMenu = [
         path: "/reports/analytics",
       },
       {
-        name: "Hiệu suất hoạt động",
+        name: "Bảng xếp hạng",
         path: "/reports/performance",
       },
       {
-        name: "Báo cáo chiến lược",
+        name: "Xu hướng hệ thống",
         path: "/reports/strategy",
       },
     ],
   },
 
-  // ================== SETTINGS ==================
+  // ================== SYSTEM SETTINGS ==================
   {
-    name: "Cấu hình",
+    name: "Cài đặt hệ thống",
     icon: Cog6ToothIcon,
     path: "/settings/system",
     submenus: [
       {
-        name: "Cấu hình chung",
+        name: "Thiết lập chung",
         path: "/settings/system",
       },
       {
-        name: "Người dùng & quyền hạn",
+        name: "Người dùng & phân quyền",
         path: "/settings/users",
+      },
+      {
+        name: "Danh sách đơn vị",
+        path: "/department/list",
+      },
+      {
+        name: "Danh sách nhân sự",
+        path: "/department/members",
       },
     ],
   },
 
-  // ================== HELP ==================
+  // ================== SUPPORT ==================
   {
-    name: "Trợ giúp",
+    name: "Hỗ trợ & phản hồi",
     icon: QuestionMarkCircleIcon,
     path: "/help/guide",
     submenus: [
@@ -138,11 +125,11 @@ export const adminMenu = [
         path: "/help/guide",
       },
       {
-        name: "Liên hệ hỗ trợ",
+        name: "Hỗ trợ kỹ thuật",
         path: "/help/contact",
       },
       {
-        name: "Góp ý cải tiến",
+        name: "Góp ý hệ thống",
         path: "/help/feedback",
       },
     ],

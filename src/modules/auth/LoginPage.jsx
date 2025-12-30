@@ -1,256 +1,210 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 export default function LoginPage() {
-  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("admin");
+  const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
-  const handleLogin = () => {
+  const handleSignIn = () => {
     if (!email || !password) {
-      alert("Vui lòng nhập email và mật khẩu!");
+      alert("Vui lòng nhập đầy đủ thông tin!");
       return;
     }
 
-    // Lưu trạng thái vào localStorage
-    localStorage.setItem("isAuthenticated", "true");
-    localStorage.setItem("userRole", role);
-    localStorage.setItem("userEmail", email);
+    setIsLoading(true);
 
-    // Báo cho toàn bộ ứng dụng biết đã đổi role
-    window.dispatchEvent(new Event("roleChanged"));
-
-    // Xác định dashboard tương ứng với role
-    let redirectPath = "/";
-    switch (role) {
-      case "admin":
-        redirectPath = "/dashboard/overview";
-        break;
-      case "supplier":
-        redirectPath = "/dashboard-supplier";
-        break;
-      case "distributor":
-        redirectPath = "/dashboard-distributor";
-        break;
-      case "staff":
-        redirectPath = "/dashboard-staff";
-        break;
-      default:
-        redirectPath = "/dashboard/overview";
-    }
-
-    // Chuyển hướng sang dashboard phù hợp
-    navigate(redirectPath, { replace: true });
+    setTimeout(() => {
+      // Lưu thông tin đăng nhập
+      localStorage.setItem("isAuthenticated", "true");
+      localStorage.setItem("userRole", "admin");
+      localStorage.setItem("userEmail", email);
+      window.dispatchEvent(new Event("roleChanged"));
+      setIsLoading(false);
+      
+      // Chuyển sang dashboard
+      window.location.href = "/dashboard/overview";
+    }, 1200);
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-rose-50 via-pink-50 to-orange-50 px-4 relative overflow-hidden">
-      {/* Hoa anh đào bay nhẹ */}
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-10 left-10 text-pink-300 text-8xl animate-float">
-          🌸
+    <div className="min-h-screen relative overflow-hidden bg-gradient-to-br from-gray-950 via-black to-gray-900 text-white">
+      {/* Thêm font Montserrat cho Racing theme - hỗ trợ tiếng Việt tốt */}
+      <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=swap"
+        rel="stylesheet"
+      />
+
+      {/* Background Racing Elements - Tăng độ sáng */}
+      <div className="absolute inset-0 pointer-events-none">
+        {/* Pattern cờ đua - tăng opacity lên */}
+        <div
+          className="absolute inset-0 opacity-20"
+          style={{
+            backgroundImage: `
+              linear-gradient(45deg, #1a1a1a 25%, transparent 25%, transparent 75%, #1a1a1a 75%, #1a1a1a),
+              linear-gradient(45deg, #1a1a1a 25%, transparent 25%, transparent 75%, #1a1a1a 75%, #1a1a1a)
+            `,
+            backgroundSize: '60px 60px',
+            backgroundPosition: '0 0, 30px 30px',
+          }}
+        />
+        {/* Đường kẻ racing - tăng độ sáng */}
+        <div className="absolute inset-0">
+          <div className="absolute top-[15%] left-0 right-0 h-px bg-gradient-to-r from-transparent via-yellow-400/60 to-transparent animate-speed-line"></div>
+          <div className="absolute top-[40%] left-0 right-0 h-px bg-gradient-to-r from-transparent via-red-500/50 to-transparent animate-speed-line delay-1000"></div>
+          <div className="absolute top-[65%] left-0 right-0 h-px bg-gradient-to-r from-transparent via-yellow-400/60 to-transparent animate-speed-line delay-2000"></div>
         </div>
-        <div className="absolute bottom-20 right-20 text-pink-300 text-6xl animate-float-delay-1">
-          🌸
-        </div>
-        <div className="absolute top-1/3 right-1/4 text-rose-300 text-7xl animate-float-delay-2">
-          🌸
-        </div>
-        <div className="absolute bottom-1/3 left-1/4 text-pink-200 text-5xl animate-float">
-          🌸
-        </div>
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[120%] h-20 bg-gradient-to-b from-transparent via-yellow-400/15 to-transparent blur-xl"></div>
       </div>
 
-      {/* Họa tiết cánh hoa rơi nhỏ */}
-      <div className="absolute inset-0 opacity-20">
-        <div className="absolute top-1/4 left-1/3 text-rose-200 text-3xl animate-float-delay-1">
-          🌺
-        </div>
-        <div className="absolute top-2/3 right-1/3 text-pink-200 text-2xl animate-float-delay-2">
-          🌺
-        </div>
-        <div className="absolute bottom-1/4 left-1/2 text-pink-300 text-3xl animate-float">
-          🌺
-        </div>
-      </div>
+      {/* Main Content */}
+      <div className="relative min-h-screen flex items-center justify-center p-6 z-10">
+        <div className="w-full max-w-6xl grid md:grid-cols-2 gap-8 bg-gray-900/70 backdrop-blur-xl rounded-3xl border border-yellow-500/30 shadow-2xl shadow-yellow-900/40 overflow-hidden">
+          {/* Left - Title & Branding */}
+          <div className="relative bg-gradient-to-br from-gray-900 via-black to-gray-950 p-10 md:p-16 flex flex-col items-center justify-center border-r border-yellow-500/20">
+            <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-96 h-96 bg-yellow-500/15 rounded-full blur-3xl animate-pulse-slow"></div>
 
-      {/* Lá maple Nhật Bản */}
-      <div className="absolute inset-0 opacity-15">
-        <div className="absolute top-40 right-32 text-orange-300 text-5xl animate-float-slow">
-          🍁
-        </div>
-        <div className="absolute bottom-40 left-32 text-red-300 text-4xl animate-float-slow-delay">
-          🍁
-        </div>
-      </div>
+            <div className="relative z-10 text-center space-y-4 mb-10">
+              <div className="relative">
+                <h1 className="text-5xl md:text-7xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-yellow-400 to-amber-500 animate-gradient-x">
+                  LOTUS KANDO
+                </h1>
+                <div className="absolute -top-2 -right-4 text-2xl font-bold text-red-500 animate-pulse">2026</div>
+              </div>
+              <h2 className="text-4xl md:text-5xl font-extrabold tracking-widest text-white uppercase drop-shadow-[0_0_15px_rgba(251,191,36,0.7)]">
+                GRAND PRIX
+              </h2>
+              <div className="text-xl md:text-2xl font-medium text-yellow-400/90 tracking-wide mt-4">
+                CUỘC ĐUA NHÀ HÀNG 
+              </div>
+            </div>
 
-      {/* Vòng tròn mờ trang trí */}
-      <div className="absolute top-20 right-10 w-72 h-72 bg-pink-200 rounded-full opacity-10 blur-3xl"></div>
-      <div className="absolute bottom-20 left-10 w-96 h-96 bg-rose-200 rounded-full opacity-10 blur-3xl"></div>
+            <div className="w-64 h-2 bg-[repeating-linear-gradient(45deg,#fbbf24_0px,#fbbf24_10px,#000_10px,#000_20px)] rounded-full mb-8"></div>
 
-      <div className="w-full max-w-sm bg-white/95 backdrop-blur-lg rounded-3xl shadow-2xl border border-rose-100 overflow-hidden relative z-10">
-        {/* Header thanh lịch */}
-        <div className="bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50 px-8 py-8 text-center border-b border-rose-100 relative">
-          {/* Họa tiết sóng Nhật ở góc */}
-          <div className="absolute top-0 right-0 w-32 h-32 opacity-10">
-            <svg viewBox="0 0 100 100" className="w-full h-full">
-              <path
-                d="M0,50 Q25,30 50,50 T100,50"
-                stroke="#ec4899"
-                strokeWidth="2"
-                fill="none"
-              />
-              <path
-                d="M0,60 Q25,40 50,60 T100,60"
-                stroke="#f43f5e"
-                strokeWidth="2"
-                fill="none"
-              />
-              <path
-                d="M0,70 Q25,50 50,70 T100,70"
-                stroke="#fb923c"
-                strokeWidth="2"
-                fill="none"
-              />
-            </svg>
+            <p className="text-gray-300 text-center text-lg max-w-xs">
+              Chiến thắng không chỉ là đích đến, mà là hành trình dẫn đầu!
+            </p>
           </div>
 
-          <div className="w-20 h-20 mx-auto mb-4 relative">
-            <div className="absolute inset-0 bg-gradient-to-br from-rose-300 to-orange-300 rounded-full opacity-20 animate-pulse"></div>
-            <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-xl border-2 border-rose-100 relative z-10">
-              <span className="text-4xl">🌸</span>
+          {/* Right - Login Form */}
+          <div className="p-10 md:p-16 flex flex-col justify-center">
+            <div className="max-w-md mx-auto w-full">
+              {/* Tiêu đề ĐĂNG NHẬP - dùng Montserrat */}
+              <h3 className="text-4xl md:text-5xl font-black text-yellow-400 mb-3 text-center tracking-wider uppercase drop-shadow-[0_0_10px_rgba(251,191,36,0.6)] font-['Montserrat']">
+                ĐĂNG NHẬP
+              </h3>
+              <p className="text-gray-300 text-center mb-10">
+                Quản trị cuộc đua Lotus Kando Grand Prix 2026
+              </p>
+
+              <div className="space-y-6">
+                {/* Email */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-300 mb-2 uppercase tracking-wider">
+                    Email
+                  </label>
+                  <div className="relative">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-yellow-500/15 rounded-lg flex items-center justify-center">
+                      <i className="fas fa-envelope text-yellow-400"></i>
+                    </div>
+                    <input
+                      type="email"
+                      placeholder="admin@lotuskando.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      disabled={isLoading}
+                      className="w-full pl-16 pr-6 py-4 bg-gray-800/70 border-2 border-gray-700 rounded-xl text-white placeholder-gray-400 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-500/40 transition-all duration-300"
+                    />
+                  </div>
+                </div>
+
+                {/* Password */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-300 mb-2 uppercase tracking-wider">
+                    Mật khẩu
+                  </label>
+                  <div className="relative">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-yellow-500/15 rounded-lg flex items-center justify-center">
+                      <i className="fas fa-lock text-yellow-400"></i>
+                    </div>
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      onKeyPress={(e) => e.key === 'Enter' && !isLoading && handleSignIn()}
+                      disabled={isLoading}
+                      className="w-full pl-16 pr-14 py-4 bg-gray-800/70 border-2 border-gray-700 rounded-xl text-white placeholder-gray-400 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-500/40 transition-all duration-300"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-yellow-400 transition-colors"
+                    >
+                      <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'} text-xl`}></i>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Nút BẮT ĐẦU ĐUA - dùng Montserrat */}
+                <button
+                  onClick={handleSignIn}
+                  disabled={isLoading}
+                  className="w-full py-5 bg-gradient-to-r from-yellow-500 via-yellow-400 to-amber-500 hover:from-yellow-600 hover:via-yellow-500 hover:to-amber-600 text-black font-black text-xl rounded-xl shadow-lg shadow-yellow-600/30 hover:shadow-yellow-500/50 transition-all duration-300 transform hover:-translate-y-1 disabled:opacity-50 flex items-center justify-center gap-3 uppercase tracking-widest font-['Montserrat'] drop-shadow-[0_2px_4px_rgba(0,0,0,0.4)]"
+                >
+                  {isLoading ? (
+                    <>
+                      <div className="w-6 h-6 border-4 border-black/30 border-t-black rounded-full animate-spin"></div>
+                      <span>KHỞI ĐỘNG...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>BẮT ĐẦU ĐUA</span>
+                      <i className="fas fa-flag-checkered text-2xl"></i>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <p className="text-center text-sm text-gray-500 mt-8">
+                © 2026 Lotus Kando Grand Prix - Tec Teams
+              </p>
             </div>
           </div>
-
-          <h1 className="text-2xl font-light text-gray-800 tracking-widest mb-1 relative z-10">
-            Lotus Panel
-          </h1>
-          <p className="text-sm text-gray-500 font-light relative z-10">
-            Chào mừng trở lại
-          </p>
         </div>
-
-        {/* Form tối giản sang trọng */}
-        <div className="p-8 space-y-5">
-          {/* Divider với hoa nhỏ */}
-          <div className="flex items-center justify-center gap-3 mb-2">
-            <div className="h-px w-12 bg-gradient-to-r from-transparent to-rose-200"></div>
-            <span className="text-rose-300 text-sm">✿</span>
-            <div className="h-px w-12 bg-gradient-to-l from-transparent to-rose-200"></div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-2 tracking-wider">
-              Email
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-3 bg-rose-50/30 border border-rose-100 rounded-xl focus:border-rose-300 focus:bg-white transition-all outline-none text-sm placeholder-gray-400"
-              placeholder="your@email.com"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-2 tracking-wider">
-              Mật khẩu
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-3 bg-rose-50/30 border border-rose-100 rounded-xl focus:border-rose-300 focus:bg-white transition-all outline-none text-sm placeholder-gray-400"
-              placeholder="••••••••"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-2 tracking-wider">
-              Vai trò
-            </label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="w-full px-4 py-3 bg-rose-50/30 border border-rose-100 rounded-xl focus:border-rose-300 focus:bg-white transition-all outline-none text-sm"
-            >
-              <option value="admin">Admin</option>
-              <option value="supplier">Supplier</option>
-              <option value="distributor">Distributor</option>
-              <option value="staff">Staff</option>
-            </select>
-          </div>
-
-          <button
-            onClick={handleLogin}
-            className="w-full mt-6 py-3 bg-gradient-to-r from-rose-400 via-pink-400 to-orange-400 text-white font-medium rounded-2xl shadow-lg hover:shadow-2xl transition-all transform hover:-translate-y-1 text-sm tracking-wide relative overflow-hidden group"
-          >
-            <span className="relative z-10 flex items-center justify-center gap-2">
-              Đăng nhập
-              <span className="group-hover:translate-x-1 transition-transform">
-                →
-              </span>
-            </span>
-            <div className="absolute inset-0 bg-gradient-to-r from-pink-500 to-rose-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          </button>
-
-          <div className="text-center pt-2">
-            <a
-              href="#"
-              className="text-sm text-gray-400 hover:text-rose-400 font-light transition-colors inline-flex items-center gap-2"
-            >
-              <span className="text-rose-300">✿</span>
-              Quên mật khẩu?
-            </a>
-          </div>
-        </div>
-
-        {/* Viền gradient đơn giản */}
-        <div className="h-1.5 bg-gradient-to-r from-rose-300 via-pink-300 to-orange-300"></div>
       </div>
 
+      {/* Font Awesome */}
+      <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+      />
+
+      {/* Custom animations */}
       <style jsx>{`
-        @keyframes float {
-          0%,
-          100% {
-            transform: translateY(0) rotate(0deg);
-            opacity: 0.3;
-          }
-          50% {
-            transform: translateY(-30px) rotate(10deg);
-            opacity: 0.4;
-          }
+        @keyframes speed-line {
+          0%   { transform: translateX(-100%); opacity: 0; }
+          50%  { opacity: 0.8; }
+          100% { transform: translateX(100%); opacity: 0; }
         }
-        .animate-float {
-          animation: float 6s ease-in-out infinite;
+
+        @keyframes pulse-slow {
+          0%, 100% { opacity: 0.2; transform: scale(1); }
+          50%      { opacity: 0.35;  transform: scale(1.1); }
         }
-        .animate-float-delay-1 {
-          animation: float 7s ease-in-out infinite;
-          animation-delay: 1.5s;
+
+        @keyframes gradient-x {
+          0%   { background-position: 0% 50%; }
+          50%  { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
         }
-        .animate-float-delay-2 {
-          animation: float 8s ease-in-out infinite;
-          animation-delay: 3s;
-        }
-        @keyframes float-slow {
-          0%,
-          100% {
-            transform: translateY(0) rotate(-5deg);
-            opacity: 0.15;
-          }
-          50% {
-            transform: translateY(-40px) rotate(15deg);
-            opacity: 0.2;
-          }
-        }
-        .animate-float-slow {
-          animation: float-slow 10s ease-in-out infinite;
-        }
-        .animate-float-slow-delay {
-          animation: float-slow 12s ease-in-out infinite;
-          animation-delay: 2s;
-        }
+
+        .animate-speed-line    { animation: speed-line 10s linear infinite; }
+        .delay-1000            { animation-delay: 1.5s; }
+        .delay-2000            { animation-delay: 3s; }
+        .animate-pulse-slow    { animation: pulse-slow 8s ease-in-out infinite; }
+        .animate-gradient-x    { background-size: 200% 200%; animation: gradient-x 12s ease infinite; }
       `}</style>
     </div>
   );

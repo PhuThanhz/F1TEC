@@ -1,4 +1,4 @@
-// ✅ src/components/Sidebar.jsx
+// ✅ src/components/Sidebar.jsx - Racing Theme
 import { useState, useEffect, useCallback } from "react";
 import { Link, useLocation } from "react-router-dom";
 import SidebarItem from "./SidebarItem";
@@ -136,65 +136,87 @@ const Sidebar = ({ isOpen, toggleSidebar, onCollapse }) => {
       {/* Overlay cho mobile */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/30 backdrop-blur-sm z-40 md:hidden"
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 md:hidden"
           onClick={toggleSidebar}
           aria-hidden="true"
         />
       )}
 
-      {/* Sidebar chính */}
+      {/* Sidebar chính - Racing Theme */}
       <div
-        className={`fixed top-0 left-0 h-full bg-gradient-to-b from-white via-blue-50/20 to-cyan-50/30 text-gray-800 shadow-2xl transform ${
+        className={`fixed top-0 left-0 h-full bg-gradient-to-b from-gray-900 via-gray-900 to-black text-white shadow-2xl transform ${
           isOpen ? (isCollapsed ? "w-20" : "w-72") : "-translate-x-full"
-        } transition-all duration-300 ease-out mt-20 z-50 md:translate-x-0 overflow-hidden border-r-2 border-blue-100 rounded-tr-3xl rounded-br-3xl`}
+        } transition-all duration-300 ease-out mt-20 z-50 md:translate-x-0 overflow-hidden border-r-2 border-yellow-500/30`}
         role="navigation"
         aria-label="Main navigation"
       >
-        <div className="flex flex-col h-full">
+        {/* Racing stripes background */}
+        <div className="absolute inset-0 opacity-5 overflow-hidden pointer-events-none">
+          <div className="absolute inset-0" style={{
+            backgroundImage: `repeating-linear-gradient(
+              45deg,
+              transparent,
+              transparent 10px,
+              rgba(234, 179, 8, 0.1) 10px,
+              rgba(234, 179, 8, 0.1) 20px
+            )`
+          }}></div>
+        </div>
+
+        {/* Left racing accent strip */}
+        <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-yellow-400 via-red-500 to-yellow-400"></div>
+
+        <div className="flex flex-col h-full relative z-10">
           {/* Header */}
-          <div className="px-4 py-4 border-b border-blue-100 bg-gradient-to-br from-blue-50/50 to-cyan-50/50 backdrop-blur-sm relative">
+          <div className="px-4 py-4 border-b border-yellow-500/20 bg-black/40 backdrop-blur-sm relative">
             {!isCollapsed ? (
               <div className="flex items-center justify-between relative z-10">
                 <div className="flex items-center space-x-3">
-                  <div className="w-11 h-11 bg-white rounded-2xl flex items-center justify-center shadow-xl ring-2 ring-blue-300/50 p-2 hover:scale-105 transition-transform duration-300">
-                    <img 
-                      src="/LOGOFINAL.png" 
-                      alt="Lotus Logo"
-                      className="w-full h-full object-contain"
-                    />
+                  <div className="relative">
+                    <div className="absolute inset-0 bg-gradient-to-br from-yellow-400 to-red-500 rounded-xl blur-sm opacity-50"></div>
+                    <div className="relative w-11 h-11 bg-white rounded-xl flex items-center justify-center shadow-xl ring-2 ring-yellow-500/50 p-2 hover:scale-105 transition-transform duration-300">
+                      <img 
+                        src="/LOGOFINAL.png" 
+                        alt="Lotus Logo"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
                   </div>
                   <div>
-                    <h2 className="text-base font-semibold text-gray-900 tracking-wide">
-                      Lotus Panel
+                    <h2 className="text-base font-bold text-white tracking-wide">
+                      Lotus Grand Prix
                     </h2>
-                    <p className="text-xs text-gray-500 font-light">
+                    <p className="text-xs text-yellow-400 font-medium">
                       v2.0 · {role}
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={handleCollapse}
-                  className="p-2 rounded-xl hover:bg-blue-100/60 transition-all duration-200 focus:outline-none"
+                  className="p-2 rounded-xl hover:bg-white/10 transition-all duration-200 focus:outline-none border border-white/10"
                   aria-label="Thu gọn sidebar"
                 >
-                  <ChevronLeftIcon className="w-5 h-5 text-gray-600" />
+                  <ChevronLeftIcon className="w-5 h-5 text-yellow-400" />
                 </button>
               </div>
             ) : (
               <div className="flex flex-col items-center space-y-3 pt-2 relative z-10">
-                <div className="w-11 h-11 bg-white rounded-2xl flex items-center justify-center shadow-xl ring-2 ring-blue-300/50 p-2 hover:scale-105 transition-transform duration-300">
-                  <img 
-                    src="/LOGOFINAL.png" 
-                    alt="Lotus Logo"
-                    className="w-full h-full object-contain"
-                  />
+                <div className="relative">
+                  <div className="absolute inset-0 bg-gradient-to-br from-yellow-400 to-red-500 rounded-xl blur-sm opacity-50"></div>
+                  <div className="relative w-11 h-11 bg-white rounded-xl flex items-center justify-center shadow-xl ring-2 ring-yellow-500/50 p-2 hover:scale-105 transition-transform duration-300">
+                    <img 
+                      src="/LOGOFINAL.png" 
+                      alt="Lotus Logo"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
                 </div>
                 <button
                   onClick={handleCollapse}
-                  className="p-2 rounded-xl hover:bg-blue-100/60 transition-all duration-200"
+                  className="p-2 rounded-xl hover:bg-white/10 transition-all duration-200 border border-white/10"
                   aria-label="Mở rộng sidebar"
                 >
-                  <ChevronRightIcon className="w-5 h-5 text-gray-600" />
+                  <ChevronRightIcon className="w-5 h-5 text-yellow-400" />
                 </button>
               </div>
             )}
@@ -215,12 +237,12 @@ const Sidebar = ({ isOpen, toggleSidebar, onCollapse }) => {
                 }}
                 thumbYProps={{
                   style: {
-                    background: "rgba(59, 130, 246, 0.4)",
+                    background: "rgba(234, 179, 8, 0.4)",
                     borderRadius: "4px"
                   }
                 }}
                 thumbYHoverProps={{
-                  style: { background: "rgba(37, 99, 235, 0.6)" }
+                  style: { background: "rgba(234, 179, 8, 0.6)" }
                 }}
               >
                 {renderMenuContent()}
@@ -234,26 +256,26 @@ const Sidebar = ({ isOpen, toggleSidebar, onCollapse }) => {
 
           {/* Footer */}
           {!isCollapsed && (
-            <div className="px-3 py-3 border-t border-blue-100 bg-gradient-to-t from-cyan-50/30 to-white/80 backdrop-blur-sm">
+            <div className="px-3 py-3 border-t border-yellow-500/20 bg-black/40 backdrop-blur-sm">
               <div className="flex items-center gap-2">
                 <button
-                  className="flex-1 p-3 rounded-xl hover:bg-blue-100/60 transition-all duration-200 group"
+                  className="flex-1 p-3 rounded-xl hover:bg-white/10 transition-all duration-200 group border border-white/10"
                   title="Cài đặt"
                 >
-                  <Cog6ToothIcon className="w-5 h-5 text-gray-600 group-hover:text-blue-600 mx-auto transition-colors" />
+                  <Cog6ToothIcon className="w-5 h-5 text-gray-400 group-hover:text-yellow-400 mx-auto transition-colors" />
                 </button>
                 <button
-                  className="flex-1 p-3 rounded-xl hover:bg-blue-100/60 transition-all duration-200 group relative"
+                  className="flex-1 p-3 rounded-xl hover:bg-white/10 transition-all duration-200 group relative border border-white/10"
                   title="Thông báo"
                 >
-                  <BellIcon className="w-5 h-5 text-gray-600 group-hover:text-blue-600 mx-auto transition-colors" />
-                  <span className="absolute -top-1 -right-1 w-3 h-3 bg-gradient-to-br from-red-500 to-orange-500 rounded-full border-2 border-white animate-pulse"></span>
+                  <BellIcon className="w-5 h-5 text-gray-400 group-hover:text-yellow-400 mx-auto transition-colors" />
+                  <span className="absolute -top-1 -right-1 w-3 h-3 bg-gradient-to-br from-red-500 to-orange-500 rounded-full border-2 border-gray-900 animate-pulse"></span>
                 </button>
                 <button
-                  className="flex-1 p-3 rounded-xl hover:bg-blue-100/60 transition-all duration-200 group"
+                  className="flex-1 p-3 rounded-xl hover:bg-white/10 transition-all duration-200 group border border-white/10"
                   title="Trợ giúp"
                 >
-                  <QuestionMarkCircleIcon className="w-5 h-5 text-gray-600 group-hover:text-blue-600 mx-auto transition-colors" />
+                  <QuestionMarkCircleIcon className="w-5 h-5 text-gray-400 group-hover:text-yellow-400 mx-auto transition-colors" />
                 </button>
               </div>
             </div>
@@ -266,11 +288,11 @@ const Sidebar = ({ isOpen, toggleSidebar, onCollapse }) => {
             width: 3px;
           }
           .custom-scrollbar-thin::-webkit-scrollbar-thumb {
-            background: rgba(59, 130, 246, 0.4);
+            background: rgba(234, 179, 8, 0.4);
             border-radius: 3px;
           }
           .custom-scrollbar-thin::-webkit-scrollbar-thumb:hover {
-            background: rgba(37, 99, 235, 0.6);
+            background: rgba(234, 179, 8, 0.6);
           }
         `}</style>
       </div>

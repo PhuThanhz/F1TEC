@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import DepartmentGoalsForm from "../components/DepartmentGoalsForm";
 import DepartmentGoalDetail from "../components/DepartmentGoalDetail";
 import { 
@@ -8,113 +8,72 @@ import {
   Plus,
   TrendingUp,
   CheckCircle2,
-  Clock,
-  AlertCircle,
   Briefcase,
   Award,
-  Calendar
+  Trash2
 } from "lucide-react";
+
+const LOCAL_STORAGE_KEY = "department_goals";
 
 export default function DepartmentGoalsPage() {
   const [showForm, setShowForm] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
-  
-  const [goals, setGoals] = useState([
-    {
-      id: 1,
-      department: "Nhân sự",
-      title: "Giảm thời gian xử lý hồ sơ tuyển dụng",
-      kpi: "Giảm 20%",
-      strategy: "Tự động hóa quy trình nội bộ",
-      status: "In progress",
-      progress: 65,
-      deadline: "Q2 2025"
-    },
-    {
-      id: 2,
-      department: "Công nghệ",
-      title: "Triển khai hệ thống quản lý ticket tự động",
-      kpi: "Đạt SLA 95%",
-      strategy: "Chuyển đổi số quy trình IT",
-      status: "Active",
-      progress: 85,
-      deadline: "Q1 2025"
-    },
-    {
-      id: 3,
-      department: "Kinh doanh",
-      title: "Tăng tỷ lệ chuyển đổi khách hàng tiềm năng",
-      kpi: "Tăng 30%",
-      strategy: "CRM và phân tích dữ liệu",
-      status: "Active",
-      progress: 75,
-      deadline: "Q2 2025"
-    },
-    {
-      id: 4,
-      department: "Marketing",
-      title: "Tối ưu chi phí quảng cáo digital",
-      kpi: "Giảm 25% CPA",
-      strategy: "AI Marketing Automation",
-      status: "Planned",
-      progress: 20,
-      deadline: "Q3 2025"
-    },
-  ]);
+
+  // Load từ localStorage, nếu không có thì mảng rỗng
+  const [goals, setGoals] = useState(() => {
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error("Lỗi parse localStorage:", e);
+        return [];
+      }
+    }
+    return []; // Bắt đầu trống hoàn toàn
+  });
+
+  // Lưu vào localStorage mỗi khi goals thay đổi
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(goals));
+  }, [goals]);
 
   const handleAddGoal = (newGoal) => {
-    const goal = { id: Date.now(), ...newGoal, progress: 0 };
+    const goal = {
+      id: Date.now(),
+      progress: 0,
+      status: "Planned",
+      ...newGoal,
+    };
     setGoals((prev) => [goal, ...prev]);
     setShowForm(false);
   };
 
+  // Hàm xóa mục tiêu
+  const handleDeleteGoal = (id) => {
+    if (window.confirm("Bạn có chắc muốn xóa mục tiêu này không?")) {
+      setGoals((prev) => prev.filter((g) => g.id !== id));
+    }
+  };
+
   // Filter goals
-  const filteredGoals = goals.filter((g) =>
-    g.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    g.department.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    g.strategy.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredGoals = goals.filter((g) => {
+    const search = searchTerm.toLowerCase();
+    return (
+      (g.title || "").toLowerCase().includes(search) ||
+      (g.department || "").toLowerCase().includes(search) ||
+      (g.strategy || "").toLowerCase().includes(search)
+    );
+  });
 
   // Calculate stats
   const stats = {
     total: goals.length,
     active: goals.filter(g => g.status === "Active").length,
-    inProgress: goals.filter(g => g.status === "In progress").length,
-    avgProgress: Math.round(goals.reduce((sum, g) => sum + g.progress, 0) / goals.length)
-  };
-
-  const getStatusConfig = (status) => {
-    switch(status) {
-      case "Active":
-        return { 
-          bg: "bg-emerald-100", 
-          text: "text-emerald-700", 
-          icon: CheckCircle2,
-          label: "Đang hoạt động"
-        };
-      case "In progress":
-        return { 
-          bg: "bg-blue-100", 
-          text: "text-blue-700", 
-          icon: Clock,
-          label: "Đang thực hiện"
-        };
-      case "Planned":
-        return { 
-          bg: "bg-amber-100", 
-          text: "text-amber-700", 
-          icon: AlertCircle,
-          label: "Đã lên kế hoạch"
-        };
-      default:
-        return { 
-          bg: "bg-slate-100", 
-          text: "text-slate-700", 
-          icon: Clock,
-          label: status
-        };
-    }
+    avgProgress: goals.length > 0
+      ? Math.round(goals.reduce((sum, g) => sum + (g.progress || 0), 0) / goals.length)
+      : 0,
   };
 
   if (showForm) {
@@ -165,17 +124,17 @@ export default function DepartmentGoalsPage() {
         </div>
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-5 mb-6">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-lg hover:border-blue-200 transition-all duration-300 group">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-lg hover:border-purple-200 transition-all duration-300 group">
             <div className="flex items-center justify-between mb-4">
-              <div className="p-2.5 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-md text-white group-hover:scale-110 transition-transform duration-200">
+              <div className="p-2.5 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-md text-white group-hover:scale-110 transition-transform duration-200">
                 <Award className="w-5 h-5" />
               </div>
             </div>
             <div className="space-y-1">
               <div className="text-3xl font-bold text-slate-900">{stats.total}</div>
               <p className="text-sm font-medium text-slate-600">Tổng mục tiêu</p>
-              <p className="text-xs font-medium text-blue-600">Đang theo dõi</p>
+              <p className="text-xs font-medium text-purple-600">Đang theo dõi</p>
             </div>
           </div>
 
@@ -189,19 +148,6 @@ export default function DepartmentGoalsPage() {
               <div className="text-3xl font-bold text-slate-900">{stats.active}</div>
               <p className="text-sm font-medium text-slate-600">Đang hoạt động</p>
               <p className="text-xs font-medium text-emerald-600">Triển khai tích cực</p>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-lg hover:border-blue-200 transition-all duration-300 group">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-2.5 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-md text-white group-hover:scale-110 transition-transform duration-200">
-                <Clock className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="space-y-1">
-              <div className="text-3xl font-bold text-slate-900">{stats.inProgress}</div>
-              <p className="text-sm font-medium text-slate-600">Đang thực hiện</p>
-              <p className="text-xs font-medium text-blue-600">Trong tiến trình</p>
             </div>
           </div>
 
@@ -248,12 +194,6 @@ export default function DepartmentGoalsPage() {
                   <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
                     Chiến lược liên quan
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
-                    Deadline
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
-                    Trạng thái
-                  </th>
                   <th className="px-6 py-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">
                     Hành động
                   </th>
@@ -262,62 +202,52 @@ export default function DepartmentGoalsPage() {
               <tbody className="divide-y divide-slate-100">
                 {filteredGoals.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="px-6 py-12 text-center">
+                    <td colSpan="4" className="px-6 py-12 text-center">
                       <div className="inline-flex p-4 bg-slate-100 rounded-2xl mb-3">
                         <Award className="w-8 h-8 text-slate-400" />
                       </div>
-                      <p className="text-slate-600 font-medium">Không tìm thấy mục tiêu</p>
-                      <p className="text-slate-500 text-sm mt-1">Thử tìm kiếm với từ khóa khác</p>
+                      <p className="text-slate-600 font-medium">Chưa có mục tiêu nào</p>
+                      <p className="text-slate-500 text-sm mt-1">Nhấn "Thêm mục tiêu" để bắt đầu</p>
                     </td>
                   </tr>
                 ) : (
-                  filteredGoals.map((goal) => {
-                    const statusConfig = getStatusConfig(goal.status);
-                    const StatusIcon = statusConfig.icon;
-                    
-                    return (
-                      <tr
-                        key={goal.id}
-                        className="hover:bg-slate-50 transition-colors group"
-                      >
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-2">
-                            <Briefcase className="w-4 h-4 text-slate-400" />
-                            <span className="font-semibold text-slate-900">{goal.department}</span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="font-medium text-slate-900 max-w-xs">{goal.title}</div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="text-sm text-slate-600">{goal.strategy}</div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-1.5 text-sm text-slate-600">
-                            <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                            {goal.deadline}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 ${statusConfig.bg} ${statusConfig.text} rounded-lg text-xs font-semibold`}>
-                            <StatusIcon className="w-3.5 h-3.5" />
-                            {statusConfig.label}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center justify-end">
-                            <button
-                              onClick={() => setSelectedGoal(goal)}
-                              className="p-2 hover:bg-blue-50 text-blue-600 rounded-lg transition-colors group/view"
-                              title="Xem chi tiết"
-                            >
-                              <Eye className="w-4 h-4 group-hover/view:scale-110 transition-transform" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
+                  filteredGoals.map((goal) => (
+                    <tr
+                      key={goal.id}
+                      className="hover:bg-slate-50 transition-colors group"
+                    >
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2">
+                          <Briefcase className="w-4 h-4 text-slate-400" />
+                          <span className="font-semibold text-slate-900">{goal.department}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="font-medium text-slate-900">{goal.title}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="text-sm text-slate-600">{goal.strategy}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => setSelectedGoal(goal)}
+                            className="p-2 hover:bg-blue-50 text-blue-600 rounded-lg transition-colors"
+                            title="Xem chi tiết"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteGoal(goal.id)}
+                            className="p-2 hover:bg-red-50 text-red-600 rounded-lg transition-colors"
+                            title="Xóa mục tiêu"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
                 )}
               </tbody>
             </table>
